@@ -818,6 +818,464 @@ header::after{
   #music-toggle.vinyl-tab{ padding:0 .8rem 0 .4rem; }
 }
 </style>
+<style id="brain-edu">
+/* Education brain map. Colors come from each region's --c (set in the script's REGIONS list). */
+.brain-layout{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:2.5rem; align-items:center; }
+.brain-card:not(.is-live) .brain-stage{ display:none; }
+.brain-stage{ position:relative; width:100%; max-width:780px; aspect-ratio:600 / 440; margin:0 auto; }
+.brain-stage::before{
+  content:''; position:absolute; inset:6% 4%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(124,184,107,.16) 0%, rgba(227,155,174,.08) 45%, transparent 72%);
+}
+.brain-svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; animation:brain-breathe 7s ease-in-out infinite; transform-origin:50% 50%; }
+@keyframes brain-breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.012); } }
+
+.brain-svg .lobe{
+  fill:var(--c); fill-opacity:.14; stroke:var(--c); stroke-opacity:.55; stroke-width:1.6; stroke-linejoin:round;
+  cursor:pointer; transition:fill-opacity .35s ease, stroke-opacity .35s ease;
+}
+.brain-svg .lobe:hover{ fill-opacity:.26; }
+.brain-svg .region.is-active .lobe{ fill-opacity:.36; stroke-opacity:1; }
+.brain-svg .gyri{ fill:none; stroke:var(--c); stroke-opacity:.35; stroke-width:1.2; stroke-linecap:round; pointer-events:none; }
+.brain-svg .outline{ fill:none; stroke:#254E43; stroke-opacity:.55; stroke-width:2; stroke-linejoin:round; pointer-events:none; }
+.brain-svg .edge{ fill:none; stroke:var(--c, #52776A); stroke-width:1; opacity:.3; pointer-events:none; animation:edge-pulse 5s ease-in-out infinite; }
+.brain-svg .edge.lit{ opacity:.9; stroke-width:1.5; animation:none; }
+@keyframes edge-pulse{ 0%,100%{ opacity:.14; } 50%{ opacity:.5; } }
+.brain-svg .node{ fill:var(--c); transform-box:fill-box; transform-origin:center; transition:transform .35s var(--spring, ease); pointer-events:none; }
+.brain-svg .node.is-active{ transform:scale(1.5); }
+.brain-svg .halo{
+  fill:var(--c); opacity:.2; transform-box:fill-box; transform-origin:center; pointer-events:none;
+  animation:halo-pulse 3.6s ease-in-out infinite;
+}
+@keyframes halo-pulse{ 0%,100%{ transform:scale(.6); opacity:.08; } 50%{ transform:scale(1.35); opacity:.3; } }
+
+.brain-label{
+  position:absolute; transform:translate(-50%,-50%); padding:.28rem .7rem; border-radius:999px;
+  border:1px solid var(--c); background:rgba(255,255,255,.86); color:var(--ink);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  font:700 clamp(.7rem, 1.35vw, .92rem) 'Space Mono',monospace; white-space:pre; text-align:center; line-height:1.2; cursor:pointer;
+  transition:transform .4s var(--spring, ease), background .25s, color .25s, box-shadow .3s;
+}
+.brain-label:hover,.brain-label:focus-visible{ box-shadow:0 4px 14px rgba(37,78,67,.2); }
+.brain-label.is-active{ background:var(--c); color:#fff; transform:translate(-50%,-50%) scale(1.08); box-shadow:0 6px 18px rgba(37,78,67,.25); }
+
+.brain-card.is-live .brain-detail{ display:none; }
+.brain-card.is-live .brain-detail.is-on{ display:block; animation:os-rise .5s var(--ease-os, ease) backwards; }
+.brain-detail h3{ font-size:1.35rem; margin-bottom:.35rem; }
+.brain-detail .pill-row{ margin-top:.9rem; }
+.brain-detail .pill{ font-size:.78rem; }
+.brain-hint{ margin-top:1.4rem; font:500 .68rem 'Space Mono',monospace; color:var(--ink-soft); }
+.brain-card:not(.is-live) .brain-hint{ display:none; }
+.brain-card:not(.is-live) .brain-detail + .brain-detail{ margin-top:1.4rem; }
+
+/* no window box: the brain sits directly on the page background */
+.card.brain-card,.card.brain-card:is(.is-active,:hover){
+  background:none; border:0; box-shadow:none; overflow:visible;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.card.brain-card::after{ display:none; }
+.brain-card > .win-titlebar{ display:none; }
+.card.brain-card > .card-body{ padding:.5rem 0; }
+.brain-stage::before{ inset:0; background:radial-gradient(ellipse at 50% 48%, rgba(124,184,107,.2) 0%, rgba(227,155,174,.1) 42%, transparent 70%); }
+.brain-panel{ border-left:2px solid rgba(37,78,67,.22); padding-left:1.6rem; }
+.brain-detail h3{ font-size:1.6rem; }
+.brain-detail .pill{ font-size:.84rem; }
+
+@media(max-width:760px){
+  .brain-layout{ grid-template-columns:minmax(0,1fr); gap:1.2rem; }
+  .brain-panel{ border-left:0; border-top:2px solid rgba(37,78,67,.22); padding:1.2rem 0 0; }
+  .brain-label{ font-size:.64rem; padding:.22rem .5rem; }
+}
+</style>
+<style id="matcha-bowl">
+/* About me as a matcha bowl: drag the whisk to turn powder + water into frothy matcha, then the bio appears. */
+.matcha-scene{ display:flex; flex-direction:column; align-items:center; gap:.9rem; margin-top:1rem; animation:os-rise .7s var(--ease-os, ease) backwards; }
+.bowl-col{ display:flex; flex-direction:column; align-items:center; gap:.9rem; min-width:0; width:100%; }
+.bowl-stage{ position:relative; width:100%; max-width:940px; aspect-ratio:1 / .93; }
+.bowl-stage .table{
+  position:absolute; inset:0; border-radius:28px; overflow:hidden;
+  background:radial-gradient(circle at 25% 15%, #DEE0D8 0%, #C9CDC2 55%, #B6BBAE 100%);
+  border:1px solid rgba(255,255,255,.6); box-shadow:0 24px 50px rgba(37,78,67,.18), inset 0 0 60px rgba(63,70,55,.18);
+}
+.bowl-stage .table::after{
+  content:''; position:absolute; inset:0; opacity:.3; mix-blend-mode:multiply;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.bowl-stage .prop{ position:absolute; pointer-events:none; }
+.mini-cup{
+  aspect-ratio:1; border-radius:50%; border:5px solid #C8B27B;
+  background:radial-gradient(circle at 40% 35%, #F6F2E8 0%, #DDD6C0 70%, #C9C1A8 100%);
+  box-shadow:0 8px 14px rgba(0,0,0,.2), inset 0 0 12px rgba(0,0,0,.12);
+}
+.mini-cup.mc1{ left:2%; top:2%; width:12%; }
+.mini-cup.mc2{ left:86%; top:2%; width:12%; }
+.dust{ border-radius:50%; background:radial-gradient(circle at 40% 40%, #98B440 0 20%, #6E8B28 55%, transparent 72%); opacity:.85; }
+.dust.dust1{ right:.5%; top:46%; width:5%; aspect-ratio:1; }
+.dust.dust2{ left:15%; bottom:1%; width:5%; aspect-ratio:1; }
+.scoop{ left:.5%; top:38%; width:8%; filter:drop-shadow(0 4px 4px rgba(0,0,0,.25)); }
+.tin{
+  left:2%; bottom:2%; width:13%; aspect-ratio:1; border-radius:50%;
+  background:conic-gradient(#AEB4A4, #E6E9DC, #9AA18F, #E6E9DC, #AEB4A4); box-shadow:0 8px 14px rgba(0,0,0,.25);
+}
+.tin::before{
+  content:''; position:absolute; inset:9%; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #8FA83A, #5A7020); box-shadow:inset 0 3px 8px rgba(0,0,0,.4);
+}
+
+/* the chawan (bowl) and its liquid */
+.bowl{
+  position:absolute; left:8%; top:4.8%; width:84%; aspect-ratio:1; border-radius:50%; touch-action:none; cursor:grab;
+  background:radial-gradient(circle at 34% 28%, #484A49 0%, #232524 55%, #141515 100%);
+  box-shadow:0 34px 40px -8px rgba(0,0,0,.45), inset 8px 10px 18px rgba(255,255,255,.08);
+}
+.bowl-stage.is-dragging .bowl{ cursor:grabbing; }
+@media (hover:hover) and (pointer:fine){ .matcha-scene:not(.is-done) .bowl{ cursor:none; } }
+.matcha-scene.is-done .bowl{ cursor:default; }
+.bowl-inner{
+  --p:0; --swirl:0deg; position:absolute; inset:6%; border-radius:50%; overflow:hidden; background:#C4D299; container-type:inline-size;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.35);
+}
+.bowl-inner::after{
+  content:''; position:absolute; inset:0; z-index:2; border-radius:50%; pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,.35) 100%),
+    radial-gradient(ellipse at 28% 20%, rgba(255,255,255,.28), transparent 42%);
+}
+.bowl-inner .water{ position:absolute; inset:0; background:radial-gradient(circle at 42% 38%, #D6E0AE 0%, #B8C98A 65%, #9FB172 100%); }
+.bowl-inner .froth{ position:absolute; inset:0; opacity:var(--p); background:radial-gradient(circle at 42% 36%, #93C443 0%, #78A932 50%, #5D8E26 100%); }
+.bowl-inner .vortex{
+  position:absolute; inset:0; border-radius:50%; opacity:calc(var(--p) * .9); rotate:var(--swirl);
+  background:conic-gradient(from 0deg, rgba(255,255,255,0), rgba(255,255,255,.22), rgba(255,255,255,0) 40%, rgba(255,255,255,.18), rgba(255,255,255,0) 80%);
+}
+.bowl-inner canvas{ position:absolute; inset:0; width:100%; height:100%; }
+/* pale foam patch that fades in under the words so the text stays readable */
+.bowl-inner .veil{
+  position:absolute; inset:0; z-index:1; opacity:0; pointer-events:none;
+  background:radial-gradient(circle closest-side, rgba(238,246,218,.86) 0%, rgba(238,246,218,.86) 80%, rgba(238,246,218,.3) 100%);
+}
+.bowl-hint{
+  position:absolute; inset:0; z-index:3; margin:0; display:grid; place-items:center; text-align:center; padding:0 24%; pointer-events:none;
+  font:700 .85rem/1.5 'Space Mono',monospace; color:#254E43;
+}
+@supports (width:1cqw){ .bowl-hint{ font-size:2.3cqw; } }
+
+/* the chasen (whisk) follows the pointer; JS sets its transform */
+.whisk{
+  position:absolute; left:0; top:0; z-index:5; width:42%; height:auto; aspect-ratio:300 / 120; overflow:visible;
+  transform-origin:31.67% 50%; will-change:transform; pointer-events:none; filter:drop-shadow(0 10px 8px rgba(0,0,0,.35));
+}
+.matcha-scene:not(.is-touched):not(.is-done) .whisk{ animation:whisk-hint 2.4s ease-in-out infinite; }
+@keyframes whisk-hint{ 0%,100%{ rotate:0deg; } 50%{ rotate:6deg; } }
+
+.whisk-caption{ display:flex; align-items:center; gap:.8rem; font:700 .78rem 'Space Mono',monospace; color:#254E43; }
+.whisk-meter{ width:110px; height:5px; border-radius:5px; background:rgba(37,78,67,.15); overflow:hidden; }
+.whisk-meter i{ display:block; height:100%; width:100%; transform-origin:0 50%; transform:scaleX(0); background:linear-gradient(90deg, #8DBB76, #4C9A52); }
+.whisk-btn{
+  font:700 .74rem 'Space Mono',monospace; padding:.5rem .9rem; border-radius:4px; cursor:pointer;
+  border:1px solid rgba(37,78,67,.35); background:rgba(255,255,255,.7); color:#254E43; transition:background .25s, transform .4s var(--spring, ease);
+}
+.whisk-btn:hover{ background:#fff; transform:translateY(-1px); }
+.matcha-scene.is-done .whisk-btn{ display:none; }
+.matcha-scene:not(.js) .whisk-btn,.matcha-scene:not(.js) .whisk-caption,.matcha-scene:not(.js) .bowl-stage{ display:none; }
+
+/* bio: its words fade in as you whisk. Inside the bowl on wide screens, below it on narrow ones (JS moves it). */
+.about-panel{ display:none; width:100%; max-width:720px; border-top:2px solid rgba(37,78,67,.22); padding-top:1.4rem; }
+.matcha-scene.text-below .about-panel,.matcha-scene:not(.js) .about-panel{ display:block; }
+.about-copy .w{ display:inline-block; }
+.about-copy .greeting{ margin:0 0 1rem; font:700 clamp(1.8rem, 6vw, 2.5rem)/1.1 'Space Grotesk',sans-serif; color:#17301F; letter-spacing:0; }
+.about-copy p{ margin:0; font:400 .98rem/1.8 'DM Sans',sans-serif; color:#1E3524; }
+.bowl-inner .about-copy{ position:absolute; z-index:4; left:50%; top:50%; width:64%; transform:translate(-50%,-50%); }
+.bowl-inner .about-copy .greeting{ margin:0 0 .5em; font:700 1.6rem/1.1 'Space Grotesk',sans-serif; }
+.bowl-inner .about-copy p{ font:400 .85rem/1.68 'DM Sans',sans-serif; }
+@supports (width:1cqw){
+  .bowl-inner .about-copy .greeting{ font-size:5.2cqw; }
+  .bowl-inner .about-copy p{ font-size:2.4cqw; }
+}
+</style>
+<style id="editorial-motion">
+/* Editorial motion: slow expo-out easing, short travel, hairline draws, line-by-line reveals. No bounce, no glow pulses. */
+:root{ --ease-ed:cubic-bezier(.22,1,.36,1); --ease-os:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.22,1,.36,1); }
+@keyframes ed-rise{ from{ opacity:0; transform:translateY(18px); } to{ opacity:1; transform:none; } }
+@keyframes os-rise{ from{ opacity:0; transform:translateY(18px); } to{ opacity:1; transform:none; } }
+@keyframes tab-in{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes ed-line{
+  from{ opacity:0; transform:translateY(.4em); clip-path:inset(0 0 100% 0); }
+  to{ opacity:1; transform:none; clip-path:inset(0 0 0 0); }
+}
+@keyframes ed-rule{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+@keyframes ed-node{ from{ opacity:0; transform:rotate(45deg) scale(0); } to{ opacity:1; transform:rotate(45deg) scale(1); } }
+
+/* tab change: the panel fades, the heading draws itself, the rule extends */
+.container.tabs-enabled section.active-section{ animation-duration:.8s; animation-timing-function:var(--ease-ed); }
+.container.tabs-enabled section.active-section .section-head h2{ animation:ed-line 1.1s var(--ease-ed) .15s backwards; }
+.container.tabs-enabled section.active-section .section-num{ animation:ed-rise .9s var(--ease-ed) backwards; }
+.container.tabs-enabled section.active-section .section-head::after{ transform-origin:0 50%; animation:ed-rule 1.2s var(--ease-ed) .3s backwards; }
+.container.tabs-enabled section.active-section .section-head::before{ animation:ed-node .9s var(--ease-ed) .2s backwards; }
+
+/* hero entrance, once the boot screen is gone */
+.hero-anim{ opacity:0; }
+html.booted .hero-anim{ animation:ed-rise 1.3s var(--ease-ed) both; animation-delay:calc(var(--hi, 0) * 110ms); }
+html.booted h1 span.hero-anim{ animation-name:ed-line; animation-duration:1.4s; }
+
+/* scroll reveals (classes added by script) replace the old per-window pop-in */
+.reveal{
+  opacity:0; transform:translateY(22px);
+  transition:opacity 1.1s var(--ease-ed) var(--rd, 0ms), transform 1.1s var(--ease-ed) var(--rd, 0ms), border-color .5s var(--ease-ed), box-shadow .6s var(--ease-ed);
+}
+.reveal.is-in{ opacity:1; transform:none; }
+.container > section.active-section :is(.card,.detail-card,.involve-card){ animation:none; }
+.container > section.active-section :is(.card,.detail-card,.involve-card) li{ animation:none; }
+.container > section.active-section :is(.card,.detail-card,.involve-card).is-in li{
+  animation:ed-rise .9s var(--ease-ed) backwards; animation-delay:calc(var(--li, 0) * 70ms + 200ms);
+}
+.matcha-scene{ animation-duration:1.1s; }
+.brain-card.is-live .brain-detail.is-on{ animation-duration:.8s; }
+
+/* project cards open like an accordion instead of snapping */
+.detail-body,.detail-body.open{
+  display:grid; grid-template-rows:0fr; max-height:none; overflow:hidden; padding:0; border-top:0;
+  transition:grid-template-rows .9s var(--ease-ed), visibility 0s linear .9s;
+}
+.detail-body.open{ grid-template-rows:1fr; transition:grid-template-rows .9s var(--ease-ed), visibility 0s; }
+.detail-clip{ min-height:0; overflow:hidden; }
+.detail-inner{ padding:1.4rem var(--win-pad, 1.6rem) 1.6rem; border-top:1px solid var(--line); }
+
+/* quieter hover states */
+.header-cta{ transition:transform .6s var(--ease-ed), box-shadow .6s var(--ease-ed), background .5s var(--ease-ed); }
+.header-cta:hover,.header-cta:focus-visible{ transform:translateY(-1px); }
+nav a{ transition:background .5s var(--ease-ed), color .5s var(--ease-ed), border-color .5s var(--ease-ed); }
+.contact-info a{
+  border-bottom:0; padding-bottom:2px; background:linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition:background-size .7s var(--ease-ed), color .5s var(--ease-ed);
+}
+.contact-info a:hover{ background-size:100% 1px; }
+.win-titlebar .win-btns span:hover{ transform:translateY(-1px) scale(1.12); }
+#os-toast{ transform:translate(-50%, 10px); transition:opacity .6s var(--ease-ed), transform .8s var(--ease-ed); }
+#os-toast.show{ transform:translate(-50%, 0); }
+.brain-label.is-active{ transform:translate(-50%,-50%) scale(1.03); }
+
+/* slower, subtler ambient loops */
+@keyframes halo-pulse{ 0%,100%{ transform:scale(.8); opacity:.1; } 50%{ transform:scale(1.15); opacity:.24; } }
+@keyframes edge-pulse{ 0%,100%{ opacity:.18; } 50%{ opacity:.4; } }
+@keyframes brain-breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.008); } }
+@keyframes whisk-hint{ 0%,100%{ rotate:0deg; } 50%{ rotate:3deg; } }
+@keyframes os-pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.5; } }
+.brain-svg .halo{ animation-duration:6s; }
+.brain-svg .edge{ animation-duration:8s; }
+.brain-svg{ animation-duration:12s; }
+.matcha-scene:not(.is-touched):not(.is-done) .whisk{ animation-duration:4.5s; }
+#os-bar .sys i{ animation-duration:4s; }
+.eq-bars span{ animation-duration:1.4s; }
+.mini-eq i{ animation-duration:1.8s; }
+</style>
+<style id="vine-timeline-css">
+/* Experience as a botanical vine: the SVG stem draws with scroll, buds bloom at each milestone, then the card drifts in. */
+.vine-timeline{ position:relative; --vine:#2E5E4D; --vine-lit:#7CB86B; padding:.5rem 0 1rem; }
+.vine-svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:0; }
+.vine-track{ fill:none; stroke:rgba(37,78,67,.16); stroke-width:1.5; stroke-linecap:round; }
+.vine-draw{ fill:none; stroke:var(--vine); stroke-width:3; stroke-linecap:round; }
+.vine-tip{ fill:#D4EBB0; filter:drop-shadow(0 0 6px rgba(124,184,107,.95)); transition:opacity .4s var(--ease-ed, ease); }
+.vine-stem{ fill:none; stroke:var(--vine); stroke-width:2; stroke-linecap:round; opacity:.9; transition:stroke-dashoffset 1s var(--ease-ed, ease), stroke .5s, filter .5s; }
+.vine-stem.is-hover{ stroke:var(--vine-lit); filter:drop-shadow(0 0 4px rgba(124,184,107,.75)); }
+
+.vine-item{ position:relative; z-index:1; width:calc(50% - 48px); margin:0 0 3.2rem; }
+.vine-item.left{ margin-right:auto; }
+.vine-item.right{ margin-left:auto; }
+.vine-item:last-child{ margin-bottom:0; }
+.vine-item .card{ margin-bottom:0; }
+.vine-timeline:not(.js) .vine-item{ width:auto; margin-left:0; margin-right:0; }
+.vine-timeline.js .vine-item .card{
+  opacity:0; transform:translateY(22px);
+  transition:opacity .9s var(--ease-ed, ease), transform .9s var(--ease-ed, ease), border-color .5s var(--ease-ed, ease), box-shadow .6s var(--ease-ed, ease);
+}
+.vine-timeline.js .vine-item.is-bloom .card{ opacity:1; transform:none; transition-delay:.45s, .45s, 0s, 0s; }
+.container > section.active-section .vine-item.is-bloom .card li{
+  animation:ed-rise .9s var(--ease-ed, ease) backwards; animation-delay:calc(var(--li, 0) * 70ms + 800ms);
+}
+
+/* bud (the node where a stem leaves the vine) */
+.bud{
+  position:absolute; z-index:2; width:32px; height:32px; margin:-16px 0 0 -16px; pointer-events:none;
+  transform:scale(0); transition:transform .9s cubic-bezier(.25,1.2,.4,1);
+}
+.bud.is-bloom{ transform:scale(var(--bs, 1)); }
+.bud-in{ width:100%; height:100%; transform-origin:50% 80%; animation:vine-sway 6s ease-in-out infinite alternate; }
+.bud svg{ display:block; width:100%; height:100%; overflow:visible; transition:filter .5s var(--ease-ed, ease); }
+.bud.is-hover svg{ filter:brightness(1.12) drop-shadow(0 0 7px rgba(190,230,110,.95)); }
+
+/* small leaves: along the vine and on each stem */
+.vine-leaf{
+  position:absolute; z-index:2; width:28px; height:14px; margin-top:-7px; pointer-events:none; transform-origin:0 50%;
+  transform:rotate(var(--r, 0deg)) scale(0); transition:transform .8s cubic-bezier(.25,1.2,.4,1);
+}
+.vine-leaf.is-bloom{ transform:rotate(var(--r, 0deg)) scale(1); }
+.vine-leaf svg{ display:block; width:100%; height:100%; overflow:visible; transform-origin:0 50%; animation:vine-sway 6s ease-in-out infinite alternate; animation-delay:var(--sd, 0s); }
+@keyframes vine-sway{ from{ rotate:-2deg; } to{ rotate:2deg; } }
+
+/* margin notes opposite each card (wide screens, built by script): ginkgo specimen, year, place, one key number */
+.vine-scene{ position:absolute; z-index:1; pointer-events:none; display:flex; flex-direction:column; justify-content:center; padding:0 1.4rem; }
+.vine-scene.hug-left{ align-items:flex-start; text-align:left; }
+.vine-scene.hug-right{ align-items:flex-end; text-align:right; }
+.vine-scene:not(.is-visible) *{ animation-play-state:paused !important; }
+.vine-scene > *{ position:relative; z-index:1; opacity:0; transform:translateY(14px); transition:opacity .6s var(--ease-ed, ease), transform .6s var(--ease-ed, ease); }
+.vine-scene.is-bloom > *{ opacity:1; transform:none; transition:opacity 1.2s var(--ease-ed, ease), transform 1.4s var(--ease-ed, ease); }
+.vine-scene.is-bloom > .vm-year{ transition-delay:.7s; }
+.vine-scene.is-bloom > .vm-place{ transition-delay:.85s; }
+.vine-scene.is-bloom > .vm-rule{ transition-delay:1s; }
+.vine-scene.is-bloom > .vm-stat{ transition-delay:1.1s; }
+
+.vm-year{
+  font:600 clamp(3rem, 5.6vw, 4.6rem)/.92 'Space Grotesk',sans-serif; letter-spacing:-.02em; color:transparent;
+  background:linear-gradient(180deg, rgba(46,94,77,.34), rgba(46,94,77,.07)); -webkit-background-clip:text; background-clip:text;
+}
+.vm-place{ margin-top:.55rem; font:500 .72rem/1 'Space Mono',monospace; letter-spacing:.14em; text-transform:uppercase; color:#566B64; }
+.vine-scene > .vm-rule{ display:block; width:56px; height:1px; margin:.9rem 0 .7rem; background:rgba(37,78,67,.45); transform:scaleX(0); }
+.vine-scene.hug-left > .vm-rule{ transform-origin:0 50%; }
+.vine-scene.hug-right > .vm-rule{ transform-origin:100% 50%; }
+.vine-scene.is-bloom > .vm-rule{ transform:scaleX(1); }
+.vm-stat{ display:flex; flex-direction:column; gap:.25rem; }
+.vm-stat b{ font:700 clamp(2rem, 3.4vw, 2.8rem)/1 'Space Grotesk',sans-serif; letter-spacing:-.01em; color:#254E43; }
+.vm-stat i{ max-width:19ch; font:400 .88rem/1.45 'DM Sans',sans-serif; font-style:normal; color:#566B64; }
+
+.vine-scene > .gk-rain{
+  position:absolute; z-index:0; inset:0; pointer-events:none; opacity:0; transform:none; transition:opacity 1.6s var(--ease-ed, ease);
+}
+.vine-scene.is-bloom > .gk-rain{ opacity:1; transition-delay:.55s; }
+.gk-leaf{ position:absolute; display:block; top:-40px; left:var(--x); width:var(--w); opacity:0; animation:gk-drop var(--dur, 28s) linear infinite; animation-delay:var(--dl, 0s); }
+.gk-swing{ display:block; animation:gk-swing 6s ease-in-out infinite alternate; }
+.gk-turn{ display:block; transform-origin:50% 85%; animation:gk-turn 7s ease-in-out infinite alternate; }
+.gk-leaf svg{ display:block; width:100%; height:auto; overflow:visible; }
+.gk-fill{ fill:url(#gk-g); }
+.gk-edge{ fill:none; stroke:#2E5E4D; stroke-width:1.2; stroke-linejoin:round; opacity:.7; }
+.gk-vein{ fill:none; stroke:#2E5E4D; stroke-width:.8; stroke-linecap:round; opacity:.4; }
+.gk-stalk{ fill:none; stroke:#2E5E4D; stroke-width:1.4; stroke-linecap:round; opacity:.65; }
+@keyframes gk-drop{
+  0%{ translate:0 0; opacity:0; } 14%{ opacity:var(--o, .45); } 84%{ opacity:var(--o, .45); }
+  100%{ translate:var(--dx, 0px) calc(var(--h, 260px) + 60px); opacity:0; }
+}
+@keyframes gk-swing{ from{ translate:-14px 0; } to{ translate:14px 0; } }
+@keyframes gk-turn{ from{ rotate:-26deg; } to{ rotate:26deg; } }
+
+@media(max-width:860px){
+  .vine-item.left,.vine-item.right{ width:auto; margin-left:44px; margin-right:0; }
+}
+</style>
+<style id="record-wall-css">
+/* Selected work as a record wall; click a record to open its liner notes. */
+.record-wall{ --u:clamp(140px, 21vw, 240px); position:relative; padding:.5rem 0 1rem; overflow-x:clip; }
+.wall-head{
+  display:flex; align-items:baseline; justify-content:space-between; gap:1.5rem; margin:0 0 3rem; padding-bottom:.9rem;
+  border-bottom:1px solid rgba(37,78,67,.25); font:500 .72rem/1.5 'Space Mono',monospace; letter-spacing:.12em; text-transform:uppercase; color:#566B64;
+}
+.wall-head p{ margin:0; font:400 .95rem/1.5 'DM Sans',sans-serif; letter-spacing:0; text-transform:none; color:#3A4F47; }
+.wall-row{ position:relative; display:flex; justify-content:center; align-items:flex-end; gap:calc(var(--u) * .36); padding:0 0 9px; margin-bottom:3.6rem; }
+.wall-row::after{
+  content:''; position:absolute; left:1%; right:1%; bottom:0; height:10px; border-radius:2px;
+  background:linear-gradient(180deg, #DCD3BC, #B9AD8D); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 12px 18px -8px rgba(37,50,40,.4);
+}
+
+.sleeve{
+  position:relative; flex:none; width:calc(var(--u) * var(--f, 1)); padding:0; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer;
+  rotate:var(--tilt, 0deg); transform-origin:50% 100%; translate:0 0;
+  transition:translate .8s var(--ease-ed, ease), rotate .8s var(--ease-ed, ease);
+}
+.container > section.active-section .sleeve{ animation:ed-rise 1s var(--ease-ed, ease) backwards; animation-delay:calc(var(--i, 0) * 90ms + 150ms); }
+.sleeve:hover,.sleeve:focus-visible{ translate:0 -12px; rotate:calc(var(--tilt, 0deg) * .3); }
+.sleeve:focus-visible{ outline:2px solid #A54D6B; outline-offset:6px; }
+
+.record{
+  position:absolute; z-index:0; top:3%; left:3%; width:94%; aspect-ratio:1; border-radius:50%; translate:20% 0;
+  background:
+    conic-gradient(from 20deg, transparent 0 16%, rgba(255,255,255,.14) 21%, transparent 28% 66%, rgba(255,255,255,.1) 71%, transparent 78%),
+    repeating-radial-gradient(circle, #181919 0 2px, #272928 2px 3px);
+  box-shadow:0 8px 16px rgba(0,0,0,.35);
+  transition:translate .9s var(--ease-ed, ease); animation:record-spin 9s linear infinite paused;
+}
+.sleeve:hover .record,.sleeve:focus-visible .record{ translate:50% 0; animation-play-state:running; }
+@keyframes record-spin{ from{ rotate:0deg; } to{ rotate:360deg; } }
+.record-label{
+  position:absolute; inset:0; margin:auto; width:31%; height:31%; border-radius:50%; background:var(--accent, #D3A857);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);
+}
+.record-label::after{ content:''; position:absolute; inset:0; margin:auto; width:13%; height:13%; border-radius:50%; background:#121313; }
+
+.cover{
+  position:relative; z-index:1; display:block; aspect-ratio:1; overflow:hidden; border-radius:2px; background:var(--bg); color:var(--ink);
+  box-shadow:0 20px 30px -12px rgba(20,34,29,.5), 0 2px 5px rgba(20,34,29,.22), inset 0 0 0 1px rgba(255,255,255,.14);
+}
+.cover::before{ content:''; position:absolute; inset:7px; border:1px solid currentColor; opacity:.28; pointer-events:none; }
+.cover-art{ position:absolute; top:9%; left:0; width:100%; height:60%; }
+.cover-no{ position:absolute; top:13px; left:15px; font:700 .6rem/1 'Space Mono',monospace; letter-spacing:.14em; text-transform:uppercase; opacity:.8; }
+.cover-title{ position:absolute; left:15px; right:15px; bottom:30px; font:700 clamp(1.05rem, 1.9vw, 1.65rem)/.98 'Space Grotesk',sans-serif; letter-spacing:-.02em; }
+.cover-tag{ position:absolute; left:15px; right:15px; bottom:13px; font:500 .54rem/1.2 'Space Mono',monospace; letter-spacing:.1em; text-transform:uppercase; opacity:.75; }
+
+/* liner notes */
+html.liner-open{ overflow:hidden; }
+.liner{ width:min(1080px, 94vw); max-width:none; max-height:none; margin:auto; padding:0; border:0; background:transparent; overflow:visible; color:#1E3524; }
+.liner::backdrop{ background:rgba(20,34,29,.58); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+.liner[open]{ animation:liner-in .7s var(--ease-ed, ease); }
+.liner[open]::backdrop{ animation:liner-fade .6s ease; }
+@keyframes liner-in{ from{ opacity:0; transform:translateY(18px); } to{ opacity:1; transform:none; } }
+@keyframes liner-fade{ from{ opacity:0; } to{ opacity:1; } }
+.liner-shell{
+  position:relative; display:grid; grid-template-columns:minmax(250px, 330px) minmax(0, 1fr); height:min(88vh, 860px);
+  background:#FBF9F3; border-radius:4px; overflow:hidden; box-shadow:0 40px 80px rgba(0,0,0,.4);
+}
+.liner-side{
+  display:flex; flex-direction:column; justify-content:center; gap:1.8rem; padding:2.4rem 2rem;
+  background:linear-gradient(180deg, #E6EEE2, #D5E2D0); border-right:1px solid rgba(37,78,67,.18);
+}
+.liner-sleeve{ position:relative; width:74%; margin:0 auto; }
+.liner-sleeve .record{ translate:26% 0; animation-play-state:running; animation-duration:16s; }
+.liner-pager{ display:flex; align-items:center; justify-content:center; gap:1rem; font:700 .72rem/1 'Space Mono',monospace; letter-spacing:.1em; color:#254E43; }
+.liner-pager button{
+  width:36px; height:36px; border-radius:50%; border:1px solid rgba(37,78,67,.4); background:rgba(255,255,255,.7); color:#254E43; font-size:1rem; cursor:pointer;
+  transition:background .4s var(--ease-ed, ease), transform .5s var(--ease-ed, ease);
+}
+.liner-pager button:hover{ background:#fff; transform:translateY(-1px); }
+.liner-close{
+  position:absolute; top:1rem; right:1.2rem; z-index:5; padding:.5rem .85rem; border:1px solid rgba(37,78,67,.35); border-radius:999px;
+  background:rgba(251,249,243,.92); color:#254E43; font:700 .7rem/1 'Space Mono',monospace; letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+  transition:background .4s var(--ease-ed, ease);
+}
+.liner-close:hover{ background:#fff; }
+.liner-main{ overflow-y:auto; padding:2.8rem 3rem 3rem; outline:none; overscroll-behavior:contain; }
+.liner-main > *{ animation:ed-rise .9s var(--ease-ed, ease) backwards; animation-delay:calc(var(--k, 0) * 60ms + 120ms); }
+.liner-lens{ margin:0 0 .9rem; padding-right:6rem; font:700 .68rem/1.5 'Space Mono',monospace; letter-spacing:.14em; color:#A54D6B; }
+.liner-main h2{ margin:0 0 .9rem; font:700 clamp(1.9rem, 3.6vw, 2.9rem)/1.05 'Space Grotesk',sans-serif; letter-spacing:-.02em; color:#17301F; text-shadow:none; }
+.liner-status{ margin:0 0 1.4rem; padding-bottom:1.1rem; border-bottom:1px solid rgba(37,78,67,.22); font:500 .76rem/1.5 'Space Mono',monospace; letter-spacing:.06em; color:#566B64; }
+.liner-desc{ max-width:60ch; margin:0 0 1.8rem; font:400 1.1rem/1.75 'DM Sans',sans-serif; color:#2C4137; }
+.liner-media{ margin-bottom:2rem; }
+.liner-h{ margin:2rem 0 .8rem; font:700 .7rem/1 'Space Mono',monospace; letter-spacing:.16em; text-transform:uppercase; color:#566B64; }
+.liner-tracks{ margin:0; padding:0; list-style:none; }
+.liner-tracks li{ display:grid; grid-template-columns:2.4rem minmax(0, 1fr); gap:.6rem; padding:.8rem 0; border-top:1px solid rgba(37,78,67,.16); font:400 .98rem/1.65 'DM Sans',sans-serif; }
+.liner-tracks li:last-child{ border-bottom:1px solid rgba(37,78,67,.16); }
+.liner-tracks .tn{ padding-top:.2rem; font:700 .72rem/1.4 'Space Mono',monospace; color:#A54D6B; }
+.liner-credits{ display:flex; flex-wrap:wrap; gap:.45rem; }
+.credit{ padding:.3rem .7rem; border:1px solid rgba(37,78,67,.28); border-radius:999px; font:500 .76rem/1.3 'Space Mono',monospace; color:#254E43; }
+.liner-links{ display:flex; flex-wrap:wrap; gap:.7rem; margin-top:2rem; }
+.liner-links a{
+  display:inline-block; padding:.6rem 1.1rem; border-radius:4px; background:#254E43; color:#fff; font:700 .78rem/1 'DM Sans',sans-serif; text-decoration:none;
+  transition:background .4s var(--ease-ed, ease), transform .5s var(--ease-ed, ease);
+}
+.liner-links a:hover{ background:#A54D6B; transform:translateY(-1px); }
+
+@media(max-width:760px){
+  .record-wall{ --u:clamp(170px, 56vw, 260px); }
+  .wall-row[data-side='l']{ justify-content:flex-start; padding-left:2%; }
+  .wall-row[data-side='r']{ justify-content:flex-end; padding-right:calc(var(--u) * .28); }
+  .wall-head{ flex-direction:column; gap:.4rem; margin-bottom:2.2rem; }
+  .wall-row{ gap:calc(var(--u) * .3); margin-bottom:3rem; }
+  .liner{ width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; }
+  .liner-shell{ grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); height:100dvh; border-radius:0; }
+  .liner-side{ flex-direction:row; align-items:center; gap:1rem; padding:1rem 1.2rem; border-right:0; border-bottom:1px solid rgba(37,78,67,.18); }
+  .liner-sleeve{ width:84px; margin:0; flex:none; }
+  .liner-pager{ margin-left:auto; margin-right:5rem; }
+  .liner-main{ padding:1.4rem 1.2rem 2.6rem; }
+  .liner-close{ top:.9rem; right:.8rem; }
+  .liner-lens{ padding-right:0; }
+}
+</style>
 </head>
 <body>
 
@@ -884,44 +1342,446 @@ header::after{
   <!-- ABOUT -->
   <section id="about">
     <div class="section-head"><span class="section-num">// 01</span><h2>ABOUT ME</h2></div>
-    <div class="card about-card">
-      <div class="win-titlebar">
-        <span>about.exe</span>
-        <div class="win-btns"><span>_</span><span>□</span><span>×</span></div>
+    <div class="matcha-scene" id="matcha-scene">
+      <div class="bowl-col">
+        <div class="bowl-stage" id="bowl-stage">
+          <div class="table" aria-hidden="true"></div>
+          <div class="prop mini-cup mc1" aria-hidden="true"></div>
+          <div class="prop mini-cup mc2" aria-hidden="true"></div>
+          <div class="prop dust dust1" aria-hidden="true"></div>
+          <div class="prop dust dust2" aria-hidden="true"></div>
+          <svg class="prop scoop" viewBox="0 0 160 120" aria-hidden="true"><path d="M8 110C50 72 92 50 150 14" fill="none" stroke="#B98F50" stroke-width="6" stroke-linecap="round"/><path d="M8 110C50 72 92 50 150 14" fill="none" stroke="#E6C688" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>
+          <div class="prop tin" aria-hidden="true"></div>
+          <div class="bowl" id="bowl">
+            <div class="bowl-inner" id="bowl-inner">
+              <div class="water"></div>
+              <div class="froth"></div>
+              <div class="vortex"></div>
+              <canvas id="bowl-canvas"></canvas>
+              <div class="veil"></div>
+              <p class="bowl-hint" id="bowl-hint" aria-hidden="true">whisk the matcha to learn about aishani</p>
+            </div>
+          </div>
+          <svg class="whisk" id="whisk" viewBox="0 0 300 120" aria-hidden="true"></svg>
+        </div>
+        <div class="whisk-caption">
+          <span id="whisk-status" role="status">swirl your cursor in the bowl to whisk</span>
+          <span class="whisk-meter" aria-hidden="true"><i id="whisk-meter"></i></span>
+          <span id="whisk-pct" aria-hidden="true">0%</span>
+        </div>
+        <button type="button" class="whisk-btn" id="whisk-btn" aria-controls="about-text">or whisk it for me</button>
       </div>
-      <div class="card-body">
-        <p>
-          Hi, I'm Aishani! I'm currently a computer engineering student at Purdue, graduating in May 2027 (yay!). I enjoy working
-          at the intersection of embedded systems, biodesign, and psychology, which sounds fancy but really just means I like
-          understanding people's needs and building things that actually help them IRL. I've built proof-of-concept medical devices
-          alongside doctors and engineers at MD Anderson's IDEAS Lab, designed ETL pipelines for rare cancer genomics research,
-          and programmed a hatsune-miku themed embedded rhythm-game keypad from scratch. Outside of computer engineering, I'm
-          probably making jewelry, leading graphic design for a fashion magazine (FRO.m), creating a new crazy
-          workout plan for my friends and I, or wandering around the city in search of a new cafe filled with whimsy and/or matcha!
-        </p>
+      <div class="about-panel">
+        <div class="about-copy" id="about-text">
+          <h3 class="greeting">Hi, I'm Aishani!</h3>
+          <p>
+            I'm currently a computer engineering student at Purdue, graduating in May 2027 (yay!). I enjoy working
+            at the intersection of embedded systems, biodesign, and psychology, which sounds fancy but really just means I like
+            understanding people's needs and building things that actually help them IRL. I've built proof-of-concept medical devices
+            alongside doctors and engineers at MD Anderson's IDEAS Lab, designed ETL pipelines for rare cancer genomics research,
+            and programmed a hatsune-miku themed embedded rhythm-game keypad from scratch. Outside of computer engineering, I'm
+            probably making jewelry, leading graphic design for a fashion magazine (FRO.m), creating a new crazy
+            workout plan for my friends and I, or wandering around the city in search of a new cafe filled with whimsy and/or matcha!
+          </p>
+        </div>
       </div>
     </div>
+    <script>
+    /* Whisking: drag inside the bowl (or press the button) to turn powder + water into frothy matcha, then the bio appears. */
+    (function () {
+      const scene = document.getElementById('matcha-scene');
+      const stage = document.getElementById('bowl-stage');
+      const bowl = document.getElementById('bowl');
+      const inner = document.getElementById('bowl-inner');
+      const canvas = document.getElementById('bowl-canvas');
+      const whisk = document.getElementById('whisk');
+      const meter = document.getElementById('whisk-meter');
+      const statusEl = document.getElementById('whisk-status');
+      const pctEl = document.getElementById('whisk-pct');
+      const button = document.getElementById('whisk-btn');
+      const hint = document.getElementById('bowl-hint');
+      const veil = inner.querySelector('.veil');
+      const copy = document.getElementById('about-text');
+      const panel = scene.querySelector('.about-panel');
+      const narrow = window.matchMedia('(max-width: 860px)');
+      const ctx = canvas.getContext('2d');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const TAU = Math.PI * 2;
+      scene.classList.add('js');
+      if (window.matchMedia('(hover: none)').matches) statusEl.textContent = 'drag in the bowl to whisk';
+
+      /* chasen (bamboo whisk), drawn in a 300x120 box; the tine head is centred on (95, 60) */
+      (function buildWhisk() {
+        let markup = '<defs><linearGradient id="wh-handle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A97650"/><stop offset=".55" stop-color="#7A4E2E"/><stop offset="1" stop-color="#4E2F1A"/></linearGradient></defs>';
+        const count = 30;
+        for (let i = 0; i < count; i++) {
+          const a = (100 + (160 * i) / (count - 1)) * Math.PI / 180;
+          const x2 = 95 + 62 * Math.cos(a);
+          const y2 = 60 + 50 * Math.sin(a);
+          const y1 = 60 + (i - (count - 1) / 2) * 0.8;
+          const qx = 148 - (148 - x2) * 0.4;
+          const qy = y1 + (y2 - y1) * 0.62;
+          markup += '<path d="M148 ' + y1.toFixed(1) + ' Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '" fill="none" stroke="' + (i % 2 ? '#C9A263' : '#A9824A') + '" stroke-width="1.3" stroke-linecap="round"/>';
+        }
+        markup += '<rect x="138" y="44" width="20" height="32" rx="4" fill="#3B2A1B"/>';
+        markup += '<path d="M156 48H282Q292 48 292 60Q292 72 282 72H156Z" fill="url(#wh-handle)"/>';
+        markup += '<rect x="162" y="51" width="116" height="3" rx="1.5" fill="#fff" opacity=".25"/>';
+        markup += '<ellipse cx="287" cy="60" rx="5" ry="11" fill="#E2C08A"/><ellipse cx="287" cy="60" rx="3" ry="7.5" fill="#3A2416"/>';
+        whisk.innerHTML = markup;
+      })();
+
+      /* the bio lives inside the bowl on wide screens and under it on narrow ones; each word fades in as the matcha is whisked */
+      function placeCopy() {
+        if (narrow.matches) { panel.appendChild(copy); scene.classList.add('text-below'); }
+        else { inner.appendChild(copy); scene.classList.remove('text-below'); }
+      }
+      placeCopy();
+      narrow.addEventListener('change', () => { placeCopy(); measure(); });
+      const words = [];
+      (function wrapWords(node) {
+        Array.from(node.childNodes).forEach(child => {
+          if (child.nodeType === 3) {
+            const frag = document.createDocumentFragment();
+            child.textContent.split(/(\s+)/).forEach(part => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+              const span = document.createElement('span');
+              span.className = 'w';
+              span.textContent = part;
+              span._r = -1;
+              frag.appendChild(span);
+              words.push(span);
+            });
+            node.replaceChild(frag, child);
+          } else if (child.nodeType === 1) {
+            wrapWords(child);
+          }
+        });
+      })(copy);
+
+      function rng(seed) {
+        return function () {
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = rng(7);
+      const clumps = Array.from({ length: 70 }, () => ({ a: rand() * TAU, r: Math.sqrt(rand()) * 0.88, s: 2.5 + rand() * 8, o: 0.55 + rand() * 0.4, dark: rand() > 0.35 }));
+      const bubbles = Array.from({ length: 520 }, () => ({ a: rand() * TAU, r: Math.sqrt(rand()) * 0.96, s: 1.6 + rand() * 5.2 }));
+
+      let cx = 0;
+      let cy = 0;
+      let R = 0;
+      let dpr = 1;
+      let whiskOx = 0;
+      let whiskOy = 0;
+      let nx = -0.12;
+      let ny = 0.04;
+      let tnx = -0.12;
+      let tny = 0.04;
+      let rotBase = -24;
+      let progress = 0;
+      let swirl = 0;
+      let wobble = 0;
+      let done = false;
+      let dragging = false;
+      let lastX = null;
+      let lastY = null;
+      let frame = 0;
+      let autoOn = false;
+
+      function measure() {
+        const s = stage.getBoundingClientRect();
+        const b = inner.getBoundingClientRect();
+        R = b.width / 2;
+        cx = b.left - s.left + R;
+        cy = b.top - s.top + R;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(R * 2 * dpr);
+        canvas.height = canvas.width;
+        whiskOx = whisk.offsetWidth * 0.3167;
+        whiskOy = whisk.offsetHeight * 0.5;
+        request();
+      }
+
+      function draw() {
+        const size = R * 2;
+        const k = size / 400;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+        const clumpAlpha = Math.max(0, 1 - progress * 1.5);
+        if (clumpAlpha > 0) {
+          clumps.forEach(c => {
+            const ang = c.a + swirl * (1 - c.r * 0.6);
+            ctx.globalAlpha = clumpAlpha * c.o;
+            ctx.fillStyle = c.dark ? '#496F1B' : '#86B03A';
+            ctx.beginPath();
+            ctx.arc(R + Math.cos(ang) * c.r * R, R + Math.sin(ang) * c.r * R, c.s * k, 0, TAU);
+            ctx.fill();
+          });
+        }
+        const shown = Math.floor(bubbles.length * Math.min(1, Math.max(0, (progress - 0.1) / 0.9)));
+        for (let i = 0; i < shown; i++) {
+          const b = bubbles[i];
+          const ang = b.a + swirl * (1 - b.r * 0.6) * 0.5;
+          const x = R + Math.cos(ang) * b.r * R;
+          const y = R + Math.sin(ang) * b.r * R;
+          const rr = b.s * k;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(38,80,14,.24)';
+          ctx.beginPath();
+          ctx.arc(x + rr * 0.15, y + rr * 0.2, rr, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(190,230,110,.38)';
+          ctx.beginPath();
+          ctx.arc(x, y, rr, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.7)';
+          ctx.beginPath();
+          ctx.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.28, 0, TAU);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function render() {
+        frame = 0;
+        let settling = false;
+        const ex = tnx - nx;
+        const ey = tny - ny;
+        if (Math.abs(ex) > 0.0008 || Math.abs(ey) > 0.0008) { nx += ex * 0.22; ny += ey * 0.22; settling = true; }
+        const x = cx + nx * R - whiskOx;
+        const y = cy + ny * R - whiskOy;
+        whisk.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + (rotBase + wobble).toFixed(1) + 'deg)';
+        inner.style.setProperty('--p', progress.toFixed(3));
+        inner.style.setProperty('--swirl', (swirl * 57.3).toFixed(1) + 'deg');
+        meter.style.transform = 'scaleX(' + progress.toFixed(3) + ')';
+        pctEl.textContent = Math.round(progress * 100) + '%';
+        hint.style.opacity = Math.max(0, 1 - progress / 0.18).toFixed(2);
+        const veilT = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
+        veil.style.opacity = (veilT * veilT * (3 - 2 * veilT)).toFixed(2);
+        const last = Math.max(1, words.length - 1);
+        words.forEach((word, i) => {
+          const r = Math.min(1, Math.max(0, (progress - (0.22 + 0.66 * (i / last))) / 0.1));
+          if (r === word._r) return;
+          word._r = r;
+          word.style.opacity = r.toFixed(2);
+          word.style.transform = r >= 1 ? '' : 'translateY(' + ((1 - r) * 5).toFixed(1) + 'px)';
+        });
+        draw();
+        if (settling) request();
+      }
+      function request() { if (!frame) frame = requestAnimationFrame(render); }
+
+      function setStatus(text) { if (statusEl.textContent !== text) statusEl.textContent = text; }
+
+      /* final flourish: the whisk spirals out through the froth and comes to rest on the rim, handle pointing away */
+      function flourish() {
+        const restAngle = 0.69;
+        const a0 = Math.atan2(ny, nx);
+        const r0 = Math.hypot(nx, ny);
+        const rot0 = rotBase + wobble;
+        const rot1 = restAngle * 57.3;
+        const delta = (((restAngle - a0) % TAU) + TAU) % TAU + TAU;
+        wobble = 0;
+        if (reduced.matches) {
+          nx = Math.cos(restAngle) * 1.02;
+          ny = Math.sin(restAngle) * 1.02;
+          tnx = nx;
+          tny = ny;
+          rotBase = rot1;
+          request();
+          return;
+        }
+        const t0 = performance.now();
+        (function step(now) {
+          const t = Math.min(1, (now - t0) / 1500);
+          const e = 1 - Math.pow(1 - t, 3);
+          const a = a0 + delta * e;
+          const r = r0 + (1.02 - r0) * e;
+          nx = Math.cos(a) * r;
+          ny = Math.sin(a) * r;
+          tnx = nx;
+          tny = ny;
+          rotBase = rot0 + (rot1 - rot0) * e;
+          swirl += 0.09 * (1 - e);
+          request();
+          if (t < 1) requestAnimationFrame(step);
+        })(t0);
+      }
+
+      function finish() {
+        done = true;
+        progress = 1;
+        scene.classList.add('is-done');
+        bowl.style.touchAction = 'auto';
+        setStatus("matcha is ready. here's aishani");
+        flourish();
+        request();
+      }
+
+      function moveHead(px, py, counts) {
+        let dx = px - cx;
+        let dy = py - cy;
+        const d = Math.hypot(dx, dy);
+        const maxR = R * 0.82;
+        if (d > maxR) { dx *= maxR / d; dy *= maxR / d; }
+        const x = cx + dx;
+        const y = cy + dy;
+        if (lastX !== null) {
+          const dist = Math.hypot(x - lastX, y - lastY);
+          wobble = Math.max(-9, Math.min(9, (x - lastX) * 0.5));
+          swirl += dist * 0.006;
+          if (counts && !done) {
+            progress = Math.min(1, progress + Math.min(dist, 80) / (R * 6.5));
+            if (progress >= 1) finish();
+            else if (progress > 0.02) setStatus('keep whisking...');
+          }
+        }
+        lastX = x;
+        lastY = y;
+        tnx = dx / R;
+        tny = dy / R;
+        request();
+      }
+
+      function fromEvent(event) {
+        const s = stage.getBoundingClientRect();
+        moveHead(event.clientX - s.left, event.clientY - s.top, true);
+      }
+
+      bowl.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (done) return;
+        scene.classList.add('is-touched');
+        dragging = true;
+        lastX = null;
+        stage.classList.add('is-dragging');
+        bowl.setPointerCapture(event.pointerId);
+        fromEvent(event);
+      });
+      /* mouse: the whisk follows the cursor while it is over the bowl, so swirling the cursor does the mixing. touch/pen: drag. */
+      bowl.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || done) return;
+        lastX = null;
+        scene.classList.add('is-touched');
+      });
+      bowl.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') lastX = null; });
+      bowl.addEventListener('pointermove', event => {
+        if (done) return;
+        if (event.pointerType === 'mouse' || dragging) fromEvent(event);
+      });
+      const release = () => { dragging = false; lastX = null; stage.classList.remove('is-dragging'); };
+      bowl.addEventListener('pointerup', release);
+      bowl.addEventListener('pointercancel', release);
+      bowl.addEventListener('lostpointercapture', release);
+
+      button.addEventListener('click', () => {
+        if (done || autoOn) return;
+        scene.classList.add('is-touched');
+        if (reduced.matches) { finish(); return; }
+        autoOn = true;
+        lastX = null;
+        const start = performance.now();
+        (function step(now) {
+          const t = (now - start) / 1000;
+          const radius = R * (0.38 + Math.sin(t * 3) * 0.1);
+          moveHead(cx + Math.cos(t * 9) * radius, cy + Math.sin(t * 9) * radius, true);
+          if (!done && t < 6) requestAnimationFrame(step);
+          else { autoOn = false; lastX = null; }
+        })(start);
+      });
+
+      new ResizeObserver(measure).observe(stage);
+      measure();
+    })();
+    </script>
   </section>
 
   <!-- EDUCATION -->
   <section id="education">
     <div class="section-head"><span class="section-num">// 02</span><h2>EDUCATION</h2></div>
-    <div class="card">
+    <div class="card brain-card" data-brain>
       <div class="win-titlebar">
         <span>school.dll</span>
         <div class="win-btns"><span>_</span><span>□</span><span>x</span></div>
       </div>
-      <div class="card-body">
-        <h3>Purdue University</h3>
-        <div class="subtitle">B.S. Computer Engineering · AI/ML Concentration · Psychology Minor</div>
-        <div class="date-location">West Lafayette, IN · August 2023 - May 2027</div>
-        <p class="edu-meta">GPA: 3.44</p>
-        <div class="pill-row">
-          <span class="pill">Engineering Education Research</span>
-          <span class="pill">Purdue Libraries IT Support</span>
-          <span class="pill">ECE Student Society (ECESS)</span>
-          <span class="pill">Society of Asian Scientists &amp; Engineers (SASE)</span>
-          <span class="pill">Fashion and Retail Org. (FRO)</span>
+      <div class="card-body brain-layout">
+        <div class="brain-stage"><!-- SVG + labels built by the brain script --></div>
+        <div class="brain-panel" aria-live="polite">
+          <div class="brain-detail" id="brain-detail-degree">
+            <span class="project-lens">FRONTAL LOBE / CORE DEGREE</span>
+            <h3>Purdue University</h3>
+            <div class="subtitle">B.S. Computer Engineering · AI/ML Concentration · Psychology Minor</div>
+            <div class="date-location">West Lafayette, IN · August 2023 - May 2027</div>
+          </div>
+          <div class="brain-detail" id="brain-detail-ai">
+            <span class="project-lens">PARIETAL LOBE / AI/ML CONCENTRATION</span>
+            <h3>AI &amp; Data</h3>
+            <div class="pill-row">
+              <span class="pill">Artificial Intelligence</span>
+              <span class="pill">Machine Learning</span>
+              <span class="pill">Python for Data Science</span>
+              <span class="pill">Probabilistic Methods</span>
+              <span class="pill">VIP: AI in Education (LLMs &amp; RAG)</span>
+            </div>
+          </div>
+          <div class="brain-detail" id="brain-detail-ece">
+            <span class="project-lens">OCCIPITAL LOBE / ECE</span>
+            <h3>ECE</h3>
+            <div class="subtitle">Hardware &amp; Software</div>
+            <div class="pill-row">
+              <span class="pill">Digital Systems Design</span>
+              <span class="pill">Microprocessor Systems &amp; Interfacing</span>
+              <span class="pill">Advanced C Programming</span>
+              <span class="pill">Signals &amp; Systems</span>
+              <span class="pill">Electromagnetism &amp; Optics</span>
+              <span class="pill">Data Structures</span>
+              <span class="pill">Object-Oriented Programming</span>
+              <span class="pill">Intro to Computer Security</span>
+            </div>
+          </div>
+          <div class="brain-detail" id="brain-detail-mind">
+            <span class="project-lens">TEMPORAL LOBE / PSYCHOLOGY MINOR</span>
+            <h3>Mind &amp; People</h3>
+            <div class="pill-row">
+              <span class="pill">Cognitive Psychology</span>
+              <span class="pill">Abnormal Psychology</span>
+              <span class="pill">Social Psychology</span>
+              <span class="pill">Industrial-Organizational Psychology</span>
+            </div>
+          </div>
+          <div class="brain-detail" id="brain-detail-senior">
+            <span class="project-lens">CEREBELLUM / SENIOR DESIGN</span>
+            <h3>GAINS: Game-Dev AI NPC Simulation</h3>
+            <div class="subtitle">Senior Design</div>
+            <div class="date-location">August 2026 - Present</div>
+            <p class="edu-meta">Developing AI-driven NPCs and an interactive UE5 environment for human behavior research.</p>
+            <div class="pill-row">
+              <span class="pill">Unreal Engine 5</span>
+              <span class="pill">C++</span>
+              <span class="pill">Perforce</span>
+              <span class="pill">Behavior/Knowledge Trees</span>
+              <span class="pill">Blackboards</span>
+              <span class="pill">UML</span>
+            </div>
+          </div>
+          <div class="brain-detail" id="brain-detail-beyond">
+            <span class="project-lens">BRAINSTEM / WHAT KEEPS IT RUNNING</span>
+            <h3>Beyond Class</h3>
+            <div class="pill-row">
+              <span class="pill">Engineering Education Research</span>
+              <span class="pill">Purdue Libraries IT Support</span>
+              <span class="pill">ECE Student Society (ECESS)</span>
+              <span class="pill">Society of Asian Scientists &amp; Engineers (SASE)</span>
+              <span class="pill">Fashion and Retail Org. (FRO)</span>
+              <span class="pill">Ceramics</span>
+              <span class="pill">The Entrepreneurial Engineer</span>
+            </div>
+          </div>
+          <p class="brain-hint">hover or tap a region to explore</p>
         </div>
       </div>
     </div>
@@ -931,7 +1791,8 @@ header::after{
   <section id="experience">
     <div class="section-head"><span class="section-num">// 03</span><h2>WORK EXPERIENCE</h2></div>
 
-    <div class="card">
+    <div class="vine-timeline" id="vine-timeline">
+    <div class="vine-item left"><div class="card">
       <div class="win-titlebar"><span>ge_appliances.log</span><div class="win-btns"><span>_</span><span>□</span><span>x</span></div></div>
       <div class="card-body">
         <h3>GE Appliances</h3>
@@ -944,9 +1805,9 @@ header::after{
           <li>Wrote 70+ unit tests with CppUTest using Test-Driven Development (TDD), reaching 98% code coverage, and validated firmware through bench testing on an Agile team.</li>
         </ul>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="vine-item right"><div class="card">
       <div class="win-titlebar"><span>md_anderson_eir.log</span><div class="win-btns"><span>_</span><span>□</span><span>x</span></div></div>
       <div class="card-body">
         <h3>MD Anderson Cancer Center</h3>
@@ -958,9 +1819,9 @@ header::after{
           <li>Observed 16 robotic and image-guided procedures; partnered with over 20 specialized physicians and engineers to turn clinical needs into proof-of-concept devices via Stanford Biodesign.</li>
         </ul>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="vine-item left"><div class="card">
       <div class="win-titlebar"><span>md_anderson_data.log</span><div class="win-btns"><span>_</span><span>□</span><span>x</span></div></div>
       <div class="card-body">
         <h3>MD Anderson Cancer Center</h3>
@@ -972,9 +1833,9 @@ header::after{
           <li>Collaborated with genomic researchers and data engineers (Dr. Scott Woodman, Dr. Sabitha Prabhakaran, and Mark Knafl) to align data workflows with biological context, assay variability, and research objectives for rare cancer studies (Project Mosaic).</li>
         </ul>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="vine-item right"><div class="card">
       <div class="win-titlebar"><span>purdue_it.log</span><div class="win-btns"><span>_</span><span>□</span><span>x</span></div></div>
       <div class="card-body">
         <h3>Purdue University Libraries</h3>
@@ -984,9 +1845,9 @@ header::after{
           <li>Diagnosed and resolved 100s of hardware, software, and network issues for over 2 years for Purdue faculty and staff, including system imaging, printer configuration, machine delivery and setup, and connectivity troubleshooting.</li>
         </ul>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="vine-item left"><div class="card">
       <div class="win-titlebar"><span>research.log</span><div class="win-btns"><span>_</span><span>□</span><span>x</span></div></div>
       <div class="card-body">
         <h3>Engineering Education Research - Purdue University</h3>
@@ -997,6 +1858,7 @@ header::after{
           <li>Supported qualitative research and analysis for <a class="research-link" href="https://peer.asee.org/using-photovoice-to-assess-technology-student-perceptions-of-virtual-reality-inside-and-outside-the-classroom" target="_blank" rel="noopener noreferrer">“Using Photovoice to Assess Technology Student Perceptions of Virtual Reality Inside and Outside the Classroom” ↗</a>, and presented findings at the Purdue Undergraduate Research Conference.</li>
         </ul>
       </div>
+    </div></div>
     </div>
   </section>
 
@@ -1385,6 +2247,102 @@ const projectData = [
   ============================================================ */
 ];
 
+/* =========================================================================
+   MUSIC WALL: each project is a record on a shelf; click one to open its liner notes.
+   Cover colours, short titles and tags are presentation data keyed by project order.
+   ========================================================================= */
+const wallMeta = [
+  { short: 'GAINS', tag: 'Senior Design · 2026', art: 'tree', bg: '#254E43', ink: '#F3EDDC', accent: '#D3A857' },
+  { short: 'SumoBot', tag: 'GE Co-op · 2026', art: 'ring', bg: '#D07A5E', ink: '#FFF7E9', accent: '#254E43' },
+  { short: 'AI in Education', tag: 'VIP · 2026', art: 'network', bg: '#CFE0C6', ink: '#254E43', accent: '#A54D6B' },
+  { short: 'MAASive Miku', tag: 'ECE 362 · 2025', art: 'keys', bg: '#1F2A2B', ink: '#D6F5F1', accent: '#39C5BB' },
+  { short: 'Unity Platformer', tag: 'Personal · Unity', art: 'steps', bg: '#F4CDD8', ink: '#3A2A33', accent: '#4C9A52' },
+  { short: 'FRO.m', tag: 'FRO Magazine', art: 'type', bg: '#F5EFE2', ink: '#A54D6B', accent: '#254E43' }
+];
+const wallTilts = [-2.2, 1.4, -1, 1.8, -1.6, 1.1];
+const wallScale = [1.12, 0.96, 0.88, 0.92, 1.1, 1];
+const pad2 = n => String(n).padStart(2, '0');
+
+function wallMetaFor(proj, i) {
+  const base = wallMeta[i % wallMeta.length];
+  return Object.assign({}, base, { short: i < wallMeta.length ? base.short : proj.title.split(/[:\-–]/)[0].trim() });
+}
+
+// cover illustrations, drawn in a 200x200 box with the project's own ink + accent colours
+function artTree(ink, accent) {
+  const n = [[100, 30], [58, 80], [142, 80], [34, 132], [82, 132], [118, 132], [166, 132], [58, 178], [142, 178]];
+  const e = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6], [3, 7], [6, 8]];
+  let out = '';
+  e.forEach(pair => {
+    const p = n[pair[0]];
+    const q = n[pair[1]];
+    const my = (p[1] + q[1]) / 2;
+    out += `<path d='M` + p[0] + ` ` + p[1] + `C` + p[0] + ` ` + my + ` ` + q[0] + ` ` + my + ` ` + q[0] + ` ` + q[1] + `' fill='none' stroke='` + ink + `' stroke-opacity='.6' stroke-width='1.2'/>`;
+  });
+  n.forEach((p, k) => {
+    out += `<circle cx='` + p[0] + `' cy='` + p[1] + `' r='` + (k === 0 ? 8 : 5) + `' fill='` + (k % 3 === 0 ? accent : 'none') + `' stroke='` + ink + `' stroke-width='1.2'/>`;
+  });
+  return out;
+}
+function artRing(ink, accent) {
+  return `<circle cx='100' cy='96' r='74' fill='none' stroke='` + ink + `' stroke-width='3'/>` +
+    `<circle cx='100' cy='96' r='66' fill='none' stroke='` + ink + `' stroke-opacity='.5' stroke-dasharray='2 5'/>` +
+    `<circle cx='100' cy='96' r='46' fill='none' stroke='` + ink + `' stroke-opacity='.4'/>` +
+    `<path d='M90 96h8M102 96h8' stroke='` + ink + `' stroke-width='3' stroke-linecap='round'/>` +
+    `<g transform='translate(70 118) rotate(-24)'><rect x='-11' y='-8' width='22' height='16' rx='3' fill='` + accent + `'/><path d='M11 0h12M19-4l4 4-4 4' fill='none' stroke='` + ink + `' stroke-width='1.6'/></g>` +
+    `<g transform='translate(132 74) rotate(156)'><rect x='-11' y='-8' width='22' height='16' rx='3' fill='none' stroke='` + ink + `' stroke-width='1.6'/><path d='M11 0h12M19-4l4 4-4 4' fill='none' stroke='` + ink + `' stroke-width='1.6'/></g>`;
+}
+function artNetwork(ink, accent) {
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const pts = [];
+  for (let i = 0; i < 14; i++) pts.push([20 + rnd() * 160, 20 + rnd() * 150]);
+  let out = '';
+  pts.forEach((p, i) => {
+    pts.map((q, j) => ({ j, d: Math.hypot(p[0] - q[0], p[1] - q[1]) }))
+      .filter(o => o.j > i).sort((a, b) => a.d - b.d).slice(0, 2)
+      .forEach(o => {
+        out += `<line x1='` + p[0].toFixed(1) + `' y1='` + p[1].toFixed(1) + `' x2='` + pts[o.j][0].toFixed(1) + `' y2='` + pts[o.j][1].toFixed(1) + `' stroke='` + ink + `' stroke-opacity='.5' stroke-width='1'/>`;
+      });
+  });
+  pts.forEach((p, i) => {
+    out += `<circle cx='` + p[0].toFixed(1) + `' cy='` + p[1].toFixed(1) + `' r='` + (3 + (i % 3)) + `' fill='` + (i % 4 === 0 ? accent : ink) + `' fill-opacity='.9'/>`;
+  });
+  return out;
+}
+function artKeys(ink, accent) {
+  let out = '';
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const lit = (r * 4 + c) % 5 === 0 || (r + c) % 4 === 1;
+      out += `<rect x='` + (30 + c * 36) + `' y='` + (20 + r * 36) + `' width='30' height='30' rx='6' fill='` + (lit ? accent : 'none') + `' fill-opacity='.85' stroke='` + ink + `' stroke-opacity='.55' stroke-width='1.2'/>`;
+    }
+  }
+  return out;
+}
+function artSteps(ink, accent) {
+  return `<circle cx='62' cy='52' r='22' fill='none' stroke='` + ink + `' stroke-width='1.4'/><circle cx='62' cy='52' r='14' fill='` + accent + `' fill-opacity='.7'/>` +
+    `<path d='M48 154C66 118 98 120 106 128S140 112 150 72' fill='none' stroke='` + ink + `' stroke-opacity='.5' stroke-dasharray='2 5'/>` +
+    `<rect x='24' y='160' width='56' height='9' rx='2' fill='` + ink + `' fill-opacity='.9'/><rect x='80' y='134' width='48' height='9' rx='2' fill='` + ink + `' fill-opacity='.9'/>` +
+    `<rect x='128' y='106' width='44' height='9' rx='2' fill='` + ink + `' fill-opacity='.9'/><rect x='156' y='78' width='32' height='9' rx='2' fill='` + ink + `' fill-opacity='.9'/>` +
+    `<circle cx='150' cy='98' r='6' fill='` + accent + `'/>`;
+}
+function artType(ink, accent) {
+  return `<text x='100' y='150' text-anchor='middle' font-family='Space Grotesk, sans-serif' font-weight='700' font-size='170' fill='none' stroke='` + ink + `' stroke-width='1.6'>m</text>` +
+    `<circle cx='160' cy='40' r='12' fill='` + accent + `'/><path d='M24 36h84M24 46h60M24 56h72' stroke='` + ink + `' stroke-opacity='.5' stroke-width='1.2'/>`;
+}
+const wallArt = { tree: artTree, ring: artRing, network: artNetwork, keys: artKeys, steps: artSteps, type: artType };
+
+function recordMarkup(meta) {
+  return `<span class='record' aria-hidden='true' style='--accent:` + meta.accent + `'><span class='record-label'></span></span>`;
+}
+function coverMarkup(meta, i) {
+  const art = (wallArt[meta.art] || artNetwork)(meta.ink, meta.accent);
+  return `<span class='cover' style='--bg:` + meta.bg + `;--ink:` + meta.ink + `;--accent:` + meta.accent + `'>` +
+    `<svg class='cover-art' viewBox='0 0 200 200' aria-hidden='true'>` + art + `</svg>` +
+    `<span class='cover-no'>No. ` + pad2(i + 1) + `</span><span class='cover-title'>` + meta.short + `</span><span class='cover-tag'>` + meta.tag + `</span></span>`;
+}
+
 function renderProjects() {
   const container = document.getElementById('detailed-projects-container');
   container.innerHTML = '';
@@ -1394,66 +2352,115 @@ function renderProjects() {
     return;
   }
 
+  const perRow = window.matchMedia('(max-width: 760px)').matches ? 1 : 3;
+  const wall = document.createElement('div');
+  wall.className = 'record-wall';
+  wall.innerHTML = `<div class='wall-head'><span>Selected work / ` + pad2(projectData.length) + ` records</span><p>Pull a record off the shelf to read its liner notes.</p></div>`;
+  let row = null;
   projectData.forEach((proj, i) => {
-    const card = document.createElement('div');
-    card.className = 'detail-card';
-
-    const linksHtml = (proj.links || [])
-      .map(l => `<a href="${l.url}" target="_blank" rel="noopener">${l.label} →</a>`)
-      .join('');
-
-    let mediaHtml;
-    if (proj.embed) {
-      const maxWidth = proj.embedMaxWidth ? `max-width:${proj.embedMaxWidth}; margin-left:auto; margin-right:auto;` : '';
-      const sizing = proj.embedCropHeight
-        ? `padding-top:0; height:${proj.embedCropHeight};`
-        : `padding-top:0; aspect-ratio:100 / ${parseFloat(proj.embedAspect || '56.25%')};`;
-      mediaHtml = `<div class="embed-frame" style="${sizing} ${maxWidth}">${proj.embed}</div>`;
-    } else {
-      mediaHtml = proj.mediaNote ? `<div class="media-slot">${proj.mediaNote}</div>` : '';
+    if (i % perRow === 0) {
+      row = document.createElement('div');
+      row.className = 'wall-row';
+      row.dataset.side = Math.floor(i / perRow) % 2 ? 'r' : 'l';
+      wall.appendChild(row);
     }
-
-    card.innerHTML = `
-      <div class="win-titlebar"><span>project_${String(i + 1).padStart(2, '0')}.exe</span><div class="win-btns"><span>_</span><span>□</span><span>×</span></div></div>
-      <div class="detail-head" role="button" tabindex="0" aria-expanded="false" aria-controls="project-details-${i}" data-index="${i}">
-        <h3>${proj.title}</h3>
-        <div style="display:flex; align-items:center; gap:1rem;">
-          ${proj.status ? `<span class="status">${proj.status}</span>` : ''}
-          <span class="detail-toggle">+</span>
-        </div>
-      </div>
-      <div class="project-preview">
-        <span class="project-lens">${proj.lens || ''}</span>
-        <p>${proj.description || ''}</p>
-      </div>
-      <div class="detail-body" id="project-details-${i}" data-index="${i}">
-        <div class="tools-line">${proj.tools || ''}</div>
-        ${mediaHtml}
-        <ul>${(proj.highlights || []).map(h => `<li>${h}</li>`).join('')}</ul>
-        ${linksHtml ? `<div class="links-row">${linksHtml}</div>` : ''}
-      </div>
-    `;
-    container.appendChild(card);
+    const meta = wallMetaFor(proj, i);
+    const sleeve = document.createElement('button');
+    sleeve.type = 'button';
+    sleeve.className = 'sleeve';
+    sleeve.dataset.index = i;
+    sleeve.setAttribute('aria-haspopup', 'dialog');
+    sleeve.setAttribute('aria-label', 'Open liner notes: ' + proj.title);
+    sleeve.style.setProperty('--tilt', wallTilts[i % wallTilts.length] + 'deg');
+    sleeve.style.setProperty('--f', wallScale[i % wallScale.length]);
+    sleeve.style.setProperty('--i', i);
+    sleeve.innerHTML = recordMarkup(meta) + coverMarkup(meta, i);
+    sleeve.addEventListener('click', () => openLiner(i, sleeve));
+    row.appendChild(sleeve);
   });
+  container.appendChild(wall);
+}
 
-  container.querySelectorAll('.detail-head').forEach(head => {
-    head.addEventListener('click', () => {
-      const idx = head.getAttribute('data-index');
-      const body = container.querySelector(`.detail-body[data-index="${idx}"]`);
-      const expanded = head.getAttribute('aria-expanded') === 'true';
-      head.setAttribute('aria-expanded', String(!expanded));
-      body.classList.toggle('open');
-    });
-    head.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        head.click();
-      }
-    });
+/* Liner notes: a modal spread with the project's cover, details, embed, tracklist, credits and links. */
+let liner = null;
+let linerIndex = 0;
+let linerTrigger = null;
+
+function buildLiner() {
+  liner = document.createElement('dialog');
+  liner.className = 'liner';
+  liner.setAttribute('aria-labelledby', 'liner-title');
+  liner.innerHTML = `<div class='liner-shell'><button type='button' class='liner-close' aria-label='Close liner notes'>Close <span aria-hidden='true'>×</span></button><aside class='liner-side'></aside><article class='liner-main' tabindex='-1'></article></div>`;
+  document.body.appendChild(liner);
+  liner.querySelector('.liner-close').addEventListener('click', () => liner.close());
+  liner.addEventListener('click', event => { if (event.target === liner) liner.close(); });
+  liner.addEventListener('close', () => {
+    document.documentElement.classList.remove('liner-open');
+    liner.querySelector('.liner-main').innerHTML = '';
+    if (linerTrigger) linerTrigger.focus({ preventScroll: true });
+  });
+  liner.addEventListener('keydown', event => {
+    if (event.key === 'ArrowRight') stepLiner(1);
+    else if (event.key === 'ArrowLeft') stepLiner(-1);
+    else if (event.key === 'Escape') { event.preventDefault(); liner.close(); }
   });
 }
 
+function fillLiner(i) {
+  const proj = projectData[i];
+  const meta = wallMetaFor(proj, i);
+  const side = liner.querySelector('.liner-side');
+  const main = liner.querySelector('.liner-main');
+
+  side.innerHTML = `<div class='liner-sleeve'>` + recordMarkup(meta) + coverMarkup(meta, i) + `</div>` +
+    `<div class='liner-pager'><button type='button' data-step='-1' aria-label='Previous project'>←</button><span>` + pad2(i + 1) + ` / ` + pad2(projectData.length) + `</span><button type='button' data-step='1' aria-label='Next project'>→</button></div>`;
+  side.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => stepLiner(Number(button.dataset.step))));
+
+  let mediaHtml = '';
+  if (proj.embed) {
+    const maxWidth = proj.embedMaxWidth ? 'max-width:' + proj.embedMaxWidth + '; margin-left:auto; margin-right:auto;' : '';
+    const sizing = proj.embedCropHeight
+      ? 'padding-top:0; height:' + proj.embedCropHeight + ';'
+      : 'padding-top:0; aspect-ratio:100 / ' + parseFloat(proj.embedAspect || '56.25%') + ';';
+    mediaHtml = `<div class='embed-frame liner-media' style='` + sizing + ` ` + maxWidth + `'>` + proj.embed + `</div>`;
+  } else if (proj.mediaNote) {
+    mediaHtml = `<div class='media-slot'>` + proj.mediaNote + `</div>`;
+  }
+  const tracks = (proj.highlights || []).map((text, k) => `<li><span class='tn'>` + pad2(k + 1) + `</span><span>` + text + `</span></li>`).join('');
+  const credits = (proj.tools || '').split('·').map(t => t.trim()).filter(Boolean).map(t => `<span class='credit'>` + t + `</span>`).join('');
+  const links = (proj.links || []).map(l => `<a href='` + l.url + `' target='_blank' rel='noopener'>` + l.label + ` →</a>`).join('');
+
+  main.innerHTML = `<p class='liner-lens'>` + (proj.lens || '') + `</p>` +
+    `<h2 id='liner-title'>` + proj.title + `</h2>` +
+    (proj.status ? `<p class='liner-status'>` + proj.status + `</p>` : '') +
+    `<p class='liner-desc'>` + (proj.description || '') + `</p>` +
+    mediaHtml +
+    (tracks ? `<h3 class='liner-h'>Tracklist</h3><ol class='liner-tracks'>` + tracks + `</ol>` : '') +
+    (credits ? `<h3 class='liner-h'>Credits</h3><div class='liner-credits'>` + credits + `</div>` : '') +
+    (links ? `<div class='liner-links'>` + links + `</div>` : '');
+  main.scrollTop = 0;
+  Array.from(main.children).forEach((el, k) => el.style.setProperty('--k', k));
+}
+
+function openLiner(i, trigger) {
+  if (!liner) buildLiner();
+  linerIndex = i;
+  linerTrigger = trigger;
+  fillLiner(i);
+  document.documentElement.classList.add('liner-open');
+  if (!liner.open) liner.showModal();
+  liner.querySelector('.liner-main').focus({ preventScroll: true });
+}
+
+function stepLiner(direction) {
+  const total = projectData.length;
+  linerIndex = (linerIndex + direction + total) % total;
+  linerTrigger = document.querySelector('.sleeve[data-index="' + linerIndex + '"]') || linerTrigger;
+  fillLiner(linerIndex);
+}
+
 renderProjects();
+window.matchMedia('(max-width: 760px)').addEventListener('change', renderProjects);
 
 /* =========================================================================
   INVOLVEMENT DATA - Clubs & Interests, each with an optional link
@@ -1572,12 +2579,12 @@ renderInvolvement();
     particles.push({
       x: x + (Math.random() - 0.5) * 6,
       y: y + (Math.random() - 0.5) * 6,
-      size: Math.random() * 3 + 2,
+      size: Math.random() * 2 + 1.5,
       color: glitterColors[Math.floor(Math.random() * glitterColors.length)],
       vx: (Math.random() - 0.5) * 0.6,
       vy: (Math.random() - 0.5) * 0.6 - 0.2,
       life: 1,
-      decay: Math.random() * 0.02 + 0.015,
+      decay: Math.random() * 0.02 + 0.022,
       spin: Math.random() * Math.PI
     });
   }
@@ -1585,7 +2592,7 @@ renderInvolvement();
   function handlePointerMove(x, y) {
     if (lastX === null) { lastX = x; lastY = y; }
     const dist = Math.hypot(x - lastX, y - lastY);
-    const steps = Math.min(Math.max(Math.floor(dist / 8), 1), 5);
+    const steps = Math.min(Math.max(Math.floor(dist / 14), 1), 3);
     for (let i = 0; i < steps; i++) {
       const t = i / steps;
       spawnParticle(lastX + (x - lastX) * t, lastY + (y - lastY) * t);
@@ -1834,6 +2841,7 @@ renderInvolvement();
       });
       if (returnFocus) returnFocus.focus({ preventScroll:true });
       returnFocus = null;
+      document.dispatchEvent(new Event('boot-done'));
     };
     if (immediate === true || reducedMotion.matches || !open.length) { finish(); return; }
     open.forEach(screen => { screen.classList.remove('crt-in'); screen.classList.add('crt-out'); });
@@ -1896,7 +2904,7 @@ renderInvolvement();
     const globe = { el, radius: 0, words: [] };
     globe.words = Array.from(el.querySelectorAll('.tag')).map(tag => {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 16 + Math.random() * 14;
+      const speed = 11 + Math.random() * 9;
       const label = tag.textContent;
       tag.textContent = '';
       const fish = document.createElement('span');
@@ -2350,6 +3358,567 @@ renderInvolvement();
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; queue(); }).observe(canvas);
   document.addEventListener('visibilitychange', queue);
   reduced.addEventListener('change', () => { if (reduced.matches) draw(0); else queue(); });
+})();
+</script>
+
+<script>
+/* ==========================================================================
+   EDUCATION BRAIN MAP
+   Builds an SVG brain inside [data-brain] .brain-stage. Each REGION is a lobe with
+   its own color, label, nodes and a matching .brain-detail panel (id = brain-detail-<id>).
+   To customize: edit REGIONS (color, label, nodes) and the panel markup in the Education section.
+   Coordinates are in a 600 x 440 viewBox; label x/y place the HTML pill over the lobe.
+   ========================================================================== */
+(function () {
+  const card = document.querySelector('[data-brain]');
+  if (!card) return;
+  const stage = card.querySelector('.brain-stage');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // Silhouette of the cerebrum; cortex lobes are big shapes clipped to it, so tweak lobe borders freely.
+  const OUTLINE = 'M60 215C58 140 110 70 200 52C260 40 330 38 390 48C470 60 540 110 552 185C558 235 535 268 500 282C465 296 425 312 380 322C335 330 285 326 245 316C215 308 190 298 170 286C150 276 130 268 112 258C84 246 61 238 60 215Z';
+
+  // clip:true = cortex lobe (clipped to OUTLINE). clip:false = tucked behind it (cerebellum, brainstem).
+  const REGIONS = [
+    {
+      id: 'beyond', label: 'Beyond Class', color: '#D07A5E', labelAt: [338, 376], clip: false,
+      d: 'M312 322L352 322C354 360 360 395 366 424Q344 438 322 424C322 390 314 355 312 322Z',
+      nodes: [[332, 352], [340, 405]],
+      gyri: []
+    },
+    {
+      id: 'senior', label: 'Senior Design', color: '#B8862B', labelAt: [455, 331], clip: false,
+      d: 'M388 318C405 300 450 290 492 292C520 296 530 320 515 345C495 372 450 380 415 365C390 352 380 335 388 318Z',
+      nodes: [[425, 325], [468, 310], [450, 352], [497, 332]],
+      gyri: ['M400 322C430 314 470 314 506 324', 'M400 338C430 332 470 334 510 342', 'M412 354C440 350 470 352 497 358']
+    },
+    {
+      id: 'degree', label: 'Degree', color: '#3F7057', labelAt: [186, 154], clip: true,
+      d: 'M0 0L300 0C300 80 296 160 285 215C230 228 175 248 125 275L0 275Z',
+      nodes: [[105, 195], [135, 135], [185, 95], [235, 140], [262, 85], [262, 185], [185, 200]],
+      gyri: ['M84 190C104 165 135 178 152 152S190 122 210 138', 'M120 238C150 220 188 230 208 210S250 180 270 190', 'M150 84C180 98 192 78 218 84S258 74 278 80', 'M70 150C90 130 110 135 125 115']
+    },
+    {
+      id: 'ai', label: 'AI & Data', color: '#A54D6B', labelAt: [357, 132], clip: true,
+      d: 'M300 0L440 0C430 80 415 170 408 225C370 222 325 218 285 215C296 160 300 80 300 0Z',
+      nodes: [[330, 90], [380, 72], [405, 135], [345, 160], [380, 190]],
+      gyri: ['M312 88C340 102 360 82 386 96S418 90 430 100', 'M312 142C344 132 366 152 392 142S414 150 424 150', 'M318 195C345 185 370 200 398 190']
+    },
+    {
+      id: 'ece', label: 'ECE', color: '#4C9A52', labelAt: [477, 185], clip: true,
+      d: 'M440 0L600 0L600 320L470 320C450 290 425 260 408 225C415 170 430 80 440 0Z',
+      nodes: [[460, 110], [510, 150], [500, 225], [450, 200]],
+      gyri: ['M452 92C480 112 500 102 530 128', 'M450 245C480 232 505 237 540 222', 'M470 165C495 175 520 165 545 185']
+    },
+    {
+      id: 'mind', label: 'Mind & People', color: '#2F7F86', labelAt: [307, 272], clip: true,
+      d: 'M0 275L125 275C175 248 230 228 285 215C325 218 370 222 408 225C425 260 450 290 470 320L470 340L0 340Z',
+      nodes: [[205, 282], [255, 262], [300, 248], [355, 262], [395, 272], [300, 300], [350, 306]],
+      gyri: ['M170 285C205 266 235 290 270 272S330 268 360 276S410 262 445 286']
+    }
+  ];
+
+  // Cross-region pathways: [regionA, nodeIndexA, regionB, nodeIndexB]
+  const LINKS = [
+    ['degree', 5, 'ai', 0], ['degree', 3, 'ai', 3], ['ai', 4, 'ece', 3], ['ai', 2, 'ece', 0],
+    ['degree', 6, 'mind', 2], ['degree', 0, 'mind', 0], ['mind', 3, 'ai', 3], ['mind', 4, 'ece', 2],
+    ['mind', 4, 'senior', 0], ['ece', 2, 'senior', 1], ['mind', 6, 'beyond', 0], ['senior', 2, 'beyond', 1]
+  ];
+
+  const el = (tag, attrs, parent) => {
+    const node = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(key => node.setAttribute(key, attrs[key]));
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+
+  const svg = el('svg', { class: 'brain-svg', viewBox: '0 0 600 440', 'aria-hidden': 'true', focusable: 'false' }, stage);
+  const defs = el('defs', {}, svg);
+  el('path', { d: OUTLINE }, el('clipPath', { id: 'brain-clip' }, defs));
+  const gRegions = el('g', {}, svg);
+  const gEdges = el('g', {}, svg);
+  const gNodes = el('g', {}, svg);
+
+  const groups = {};
+  const nodesByRegion = {};
+  const edgesByRegion = {};
+  const labels = {};
+  const colorOf = {};
+  const nodePos = {};
+  let edgeCount = 0;
+
+  function addEdge(a, b, regionIds, color) {
+    const edge = el('line', {
+      class: 'edge', x1: a[0], y1: a[1], x2: b[0], y2: b[1], style: `--c:${color || '#52776A'}; animation-delay:-${((edgeCount++ * 0.83) % 5).toFixed(2)}s`
+    }, gEdges);
+    regionIds.forEach(id => edgesByRegion[id].push(edge));
+  }
+
+  REGIONS.forEach(region => {
+    colorOf[region.id] = region.color;
+    nodePos[region.id] = region.nodes;
+    nodesByRegion[region.id] = [];
+    edgesByRegion[region.id] = [];
+
+    const group = el('g', { class: 'region', style: '--c:' + region.color }, gRegions);
+    const clip = region.clip ? { 'clip-path': 'url(#brain-clip)' } : {};
+    el('path', Object.assign({ class: 'lobe', d: region.d, 'data-region': region.id }, clip), group);
+    const decor = el('g', clip, group);
+    region.gyri.forEach(d => el('path', { class: 'gyri', d }, decor));
+    groups[region.id] = group;
+  });
+  el('path', { class: 'outline', d: OUTLINE }, gRegions);
+
+  REGIONS.forEach(region => {
+    // Link each node to its two nearest neighbours inside the same lobe.
+    const seen = new Set();
+    region.nodes.forEach((p, i) => {
+      region.nodes
+        .map((q, j) => ({ j, dist: Math.hypot(p[0] - q[0], p[1] - q[1]) }))
+        .filter(o => o.j !== i)
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 2)
+        .forEach(o => {
+          const key = [i, o.j].sort().join('-');
+          if (seen.has(key)) return;
+          seen.add(key);
+          addEdge(p, region.nodes[o.j], [region.id], region.color);
+        });
+    });
+  });
+  LINKS.forEach(([ra, ia, rb, ib]) => addEdge(nodePos[ra][ia], nodePos[rb][ib], [ra, rb]));
+
+  REGIONS.forEach((region, r) => {
+    region.nodes.forEach(([x, y], i) => {
+      const style = `--c:${region.color}`;
+      el('circle', { class: 'halo', cx: x, cy: y, r: 9, style: `${style}; animation-delay:-${((r * 1.1 + i * 0.7) % 3.6).toFixed(2)}s` }, gNodes);
+      nodesByRegion[region.id].push(el('circle', { class: 'node', cx: x, cy: y, r: 3.2, style }, gNodes));
+    });
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'brain-label';
+    button.textContent = region.label;
+    button.dataset.region = region.id;
+    button.style.cssText = `--c:${region.color}; left:${(region.labelAt[0] / 6).toFixed(2)}%; top:${(region.labelAt[1] / 4.4).toFixed(2)}%`;
+    button.setAttribute('aria-controls', `brain-detail-${region.id}`);
+    stage.appendChild(button);
+    labels[region.id] = button;
+  });
+
+  let pinned = 'degree';
+  let preview = null;
+
+  function show(id) {
+    REGIONS.forEach(region => {
+      const on = region.id === id;
+      groups[region.id].classList.toggle('is-active', on);
+      labels[region.id].classList.toggle('is-active', on);
+      labels[region.id].setAttribute('aria-pressed', String(region.id === pinned));
+      nodesByRegion[region.id].forEach(node => node.classList.toggle('is-active', on));
+      edgesByRegion[region.id].forEach(edge => edge.classList.toggle('lit', on));
+      const panel = document.getElementById(`brain-detail-${region.id}`);
+      if (panel) panel.classList.toggle('is-on', on);
+    });
+  }
+  const refresh = () => show(preview || pinned);
+
+  REGIONS.forEach(region => {
+    const lobe = groups[region.id].querySelector('.lobe');
+    const label = labels[region.id];
+    lobe.addEventListener('pointerenter', () => { preview = region.id; refresh(); });
+    lobe.addEventListener('click', () => { pinned = region.id; refresh(); });
+    label.addEventListener('pointerenter', () => { preview = region.id; refresh(); });
+    label.addEventListener('focus', () => { preview = region.id; refresh(); });
+    label.addEventListener('blur', () => { preview = null; refresh(); });
+    label.addEventListener('click', () => { pinned = region.id; refresh(); });
+  });
+  stage.addEventListener('pointerleave', () => { preview = null; refresh(); });
+
+  card.classList.add('is-live');
+  refresh();
+})();
+</script>
+
+<script>
+/* Editorial motion: hero entrance after the boot screen, scroll-triggered reveals, gentle hero parallax. Skipped under reduced motion. */
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const root = document.documentElement;
+
+  let order = 0;
+  ['.eyebrow', 'h1 span', '.role-focus', '.tagline', '.thesis', '.hero-actions', '.contact-info'].forEach(selector => {
+    document.querySelectorAll('header ' + selector).forEach(el => {
+      el.classList.add('hero-anim');
+      el.style.setProperty('--hi', order++);
+    });
+  });
+  const start = () => root.classList.add('booted');
+  document.addEventListener('boot-done', start, { once: true });
+  setTimeout(start, 4500);
+
+  const targets = Array.from(document.querySelectorAll('.container .card, .container .detail-card, .container .involve-card, .container .skill-category')).filter(el => !el.closest('.vine-timeline'));
+  targets.forEach(el => el.classList.add('reveal'));
+  const io = new IntersectionObserver(entries => {
+    let k = 0;
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.style.setProperty('--rd', (k++ * 90) + 'ms');
+      entry.target.classList.add('is-in');
+      io.unobserve(entry.target);
+    });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  targets.forEach(el => io.observe(el));
+  // leaving a tab resets its items so they reveal again next visit
+  document.addEventListener('portfolio-tab', event => {
+    targets.forEach(el => {
+      if (el.classList.contains('is-in') && !el.closest('#' + event.detail)) {
+        el.classList.remove('is-in');
+        io.observe(el);
+      }
+    });
+  });
+
+  const heroCopy = document.querySelector('header .hero-copy');
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking || !heroCopy) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      heroCopy.style.transform = 'translate3d(0,' + (Math.min(window.scrollY, 600) * 0.12).toFixed(1) + 'px,0)';
+    });
+  }, { passive: true });
+})();
+</script>
+
+<script>
+/* Experience vine. The SVG path's dash offset follows scroll progress (so it draws down and retracts up).
+   When the growing tip passes a milestone's y, its bud blooms, the stem draws, and the card drifts in.
+   Placeholder-free: it reads the five .vine-item cards already in the Experience section. */
+(function () {
+  const timeline = document.getElementById('vine-timeline');
+  if (!timeline) return;
+  const items = Array.from(timeline.querySelectorAll('.vine-item'));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wideQuery = window.matchMedia('(min-width: 861px)');
+  const NS = 'http://www.w3.org/2000/svg';
+  timeline.classList.add('js');
+
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'vine-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const track = document.createElementNS(NS, 'path');
+  track.setAttribute('class', 'vine-track');
+  const draw = document.createElementNS(NS, 'path');
+  draw.setAttribute('class', 'vine-draw');
+  const stemLayer = document.createElementNS(NS, 'g');
+  const tip = document.createElementNS(NS, 'circle');
+  tip.setAttribute('class', 'vine-tip');
+  tip.setAttribute('r', '5');
+  svg.append(track, draw, stemLayer, tip);
+  timeline.insertBefore(svg, timeline.firstChild);
+
+  const budMarkup = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><g stroke="#2E5E4D" stroke-width="1" stroke-linejoin="round">' +
+    '<path d="M0 3C-9 2-13-4-12-10C-6-9-1-5 0 3Z" fill="rgba(124,184,107,.3)"/>' +
+    '<path d="M0 3C9 2 13-4 12-10C6-9 1-5 0 3Z" fill="rgba(124,184,107,.3)"/>' +
+    '<path d="M0-13C6-8 6-1 0 3C-6-1-6-8 0-13Z" fill="rgba(144,196,90,.5)"/>' +
+    '<path d="M0 3C-4 8-9 9-13 8C-9 4-4 3 0 3Z" fill="rgba(107,150,95,.55)"/></g>' +
+    '<circle cx="0" cy="3" r="2.6" fill="#E9D79A"/></svg>';
+  const leafMarkup = '<svg viewBox="0 0 28 14" aria-hidden="true"><path d="M0 7C6 0 18 0 28 7C18 14 6 14 0 7Z" fill="rgba(124,184,107,.55)" stroke="#2E5E4D" stroke-width="1" stroke-linejoin="round"/><path d="M1 7H24" stroke="#2E5E4D" stroke-width=".8" opacity=".6"/></svg>';
+
+  let width = 0;
+  let height = 0;
+  let total = 0;
+  let table = [];
+  let nodes = [];
+  let leaves = [];
+  let current = 0;
+  let target = 0;
+  let frame = 0;
+  let endY = 0;
+  let endBud = null;
+
+  const n1 = value => value.toFixed(1);
+
+  /* Margin notes opposite each card (wide screens): a ginkgo specimen in hairlines, the year, the place, one key number. */
+  const rad = deg => (deg * Math.PI) / 180;
+  const ginkgoRadius = deg => 70 - 20 * Math.exp(-Math.pow(deg / 6, 2)) + 2.4 * Math.sin(deg * 0.33);
+
+  // one ginkgo leaf, base at the origin: fan outline with a central notch, forked veins and a stalk
+  const GINKGO = (function () {
+    const pts = [];
+    for (let deg = -70; deg <= 70; deg += 2) {
+      const r = ginkgoRadius(deg);
+      pts.push([r * Math.sin(rad(deg)), -r * Math.cos(rad(deg))]);
+    }
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    let d = 'M0 0Q' + n1(first[0] * 0.2) + ' ' + n1(first[1] * 0.65) + ' ' + n1(first[0]) + ' ' + n1(first[1]);
+    pts.forEach(p => { d += 'L' + n1(p[0]) + ' ' + n1(p[1]); });
+    d += 'Q' + n1(last[0] * 0.2) + ' ' + n1(last[1] * 0.65) + ' 0 0Z';
+    let veins = '';
+    for (let deg = -60; deg <= 60; deg += 12) {
+      const rm = (ginkgoRadius(deg) - 1.5) * 0.5;
+      const mx = rm * Math.sin(rad(deg));
+      const my = -rm * Math.cos(rad(deg));
+      veins += 'M0 -1L' + n1(mx) + ' ' + n1(my);
+      [deg - 2.6, deg + 2.6].forEach(a => {
+        const ra = ginkgoRadius(a) - 1.5;
+        veins += 'M' + n1(mx) + ' ' + n1(my) + 'L' + n1(ra * Math.sin(rad(a))) + ' ' + n1(-ra * Math.cos(rad(a)));
+      });
+    }
+    return `<path class='gk-fill' d='` + d + `'/><path class='gk-vein' d='` + veins + `'/><path class='gk-edge' d='` + d + `'/><path class='gk-stalk' d='M0 0C2 12-2 24 0 36'/>`;
+  })();
+
+  // a handful of small leaves drifting down behind the text, each on its own slow timing
+  const RAIN = [
+    { x: 6, w: 30, dur: 26, dx: -30, o: 0.6 },
+    { x: 24, w: 24, dur: 32, dx: 24, o: 0.5 },
+    { x: 46, w: 34, dur: 22, dx: -18, o: 0.6 },
+    { x: 68, w: 26, dur: 29, dx: 36, o: 0.48 },
+    { x: 88, w: 22, dur: 35, dx: -26, o: 0.55 }
+  ];
+  function gkRain(i) {
+    let leaves = '';
+    RAIN.forEach((leaf, k) => {
+      const x = (leaf.x + i * 7) % 92;
+      const delay = ((k * 0.21 + i * 0.13) % 1) * leaf.dur;
+      leaves += `<span class='gk-leaf' style='--x:` + x + `%;--w:` + leaf.w + `px;--dur:` + leaf.dur + `s;--dl:-` + delay.toFixed(1) + `s;--dx:` + leaf.dx + `px;--o:` + leaf.o + `'>` +
+        `<span class='gk-swing' style='animation-duration:` + (5 + k) + `s;animation-delay:-` + k + `s'><span class='gk-turn' style='animation-duration:` + (6 + k) + `s'>` +
+        `<svg viewBox='-70 -76 140 116' aria-hidden='true'><defs><linearGradient id='gk-g' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='#7CB86B' stop-opacity='.22'/><stop offset='1' stop-color='#E2BE63' stop-opacity='.34'/></linearGradient></defs>` +
+        GINKGO + `</svg></span></span></span>`;
+    });
+    return `<span class='gk-rain'>` + leaves + `</span>`;
+  }
+
+  // one key number per role, in the same order as the cards
+  const MARGIN_STATS = [
+    { n: '25%', label: 'lower BLE connection latency and fewer connection failures' },
+    { n: '6', label: 'medical device prototypes led' },
+    { n: '10,000+', label: 'rare cancer patients in the pipelines I built' },
+    { n: '100s', label: 'of hardware, software and network issues resolved' },
+    { n: '2', label: 'research papers contributed to' }
+  ];
+
+  // year and place come straight from each card's date line
+  function marginFacts(item) {
+    const raw = (item.querySelector('.date-location') || {}).textContent || '';
+    const years = raw.match(/\d{4}/g) || [];
+    const first = years[0] || '';
+    const last = years[years.length - 1] || '';
+    return {
+      year: first && last && first !== last ? first + '–' + last.slice(2) : first,
+      place: raw.split(',').slice(0, 2).join(',').trim()
+    };
+  }
+
+  // pause a note's CSS motion while it is off screen
+  const sceneObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => entry.target.classList.toggle('is-visible', entry.isIntersecting));
+  }, { rootMargin: '120px' });
+
+  function makeScene(i, item) {
+    const facts = marginFacts(item);
+    const stat = MARGIN_STATS[i % MARGIN_STATS.length];
+    const cardOnLeft = item.classList.contains('left');
+    const scene = document.createElement('div');
+    scene.className = 'vine-scene ' + (cardOnLeft ? 'hug-left' : 'hug-right');
+    scene.setAttribute('aria-hidden', 'true');
+    scene.style.top = item.offsetTop + 'px';
+    scene.style.height = item.offsetHeight + 'px';
+    scene.style.left = cardOnLeft ? 'calc(50% + 48px)' : '0px';
+    scene.style.width = 'calc(50% - 48px)';
+    scene.style.setProperty('--h', item.offsetHeight + 'px');
+    scene.innerHTML = gkRain(i) +
+      `<span class='vm-year'>` + facts.year + `</span><span class='vm-place'>` + facts.place + `</span><span class='vm-rule'></span>` +
+      `<span class='vm-stat'><b>` + stat.n + `</b><i>` + stat.label + `</i></span>`;
+    timeline.appendChild(scene);
+    sceneObserver.observe(scene);
+    return scene;
+  }
+
+  function lengthForY(y) {
+    if (!table.length) return 0;
+    if (y <= table[0][0]) return 0;
+    for (let i = 1; i < table.length; i++) {
+      if (y <= table[i][0]) {
+        const span = table[i][0] - table[i - 1][0] || 1;
+        return table[i - 1][1] + ((y - table[i - 1][0]) / span) * (table[i][1] - table[i - 1][1]);
+      }
+    }
+    return total;
+  }
+
+  function makeLeaf(point, angle, threshold, delay) {
+    const leaf = document.createElement('span');
+    leaf.className = 'vine-leaf';
+    leaf.style.left = point.x.toFixed(1) + 'px';
+    leaf.style.top = point.y.toFixed(1) + 'px';
+    leaf.style.setProperty('--r', angle.toFixed(1) + 'deg');
+    leaf.style.setProperty('--sd', '-' + delay.toFixed(1) + 's');
+    leaf.innerHTML = leafMarkup;
+    timeline.appendChild(leaf);
+    return { y: threshold, el: leaf, on: false };
+  }
+
+  function layout() {
+    width = timeline.clientWidth;
+    height = timeline.clientHeight;
+    if (!width || !height) return;
+    timeline.querySelectorAll('.bud, .vine-leaf, .vine-scene').forEach(node => node.remove());
+    stemLayer.textContent = '';
+    nodes = [];
+    leaves = [];
+
+    const wide = wideQuery.matches;
+    const cx = wide ? width / 2 : 18;
+    const amp = wide ? 22 : 7;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    const ys = items.map(item => item.offsetTop + 34);
+    endY = height;
+
+    let d = 'M' + cx + ' 0';
+    let prevY = 0;
+    let sign = 1;
+    ys.concat([endY]).forEach(y => {
+      const dy = y - prevY;
+      d += ' C' + (cx + sign * amp).toFixed(1) + ' ' + (prevY + dy * 0.35).toFixed(1) + ' ' + (cx - sign * amp).toFixed(1) + ' ' + (prevY + dy * 0.65).toFixed(1) + ' ' + cx + ' ' + y.toFixed(1);
+      prevY = y;
+      sign = -sign;
+    });
+    track.setAttribute('d', d);
+    draw.setAttribute('d', d);
+    total = draw.getTotalLength();
+    draw.style.strokeDasharray = total + ' ' + total;
+    table = [];
+    for (let k = 0; k <= 240; k++) {
+      const len = (total * k) / 240;
+      table.push([draw.getPointAtLength(len).y, len]);
+    }
+
+    items.forEach((item, i) => {
+      const y = ys[i];
+      const onLeft = wide && item.classList.contains('left');
+      const edge = onLeft ? item.offsetLeft + item.offsetWidth : item.offsetLeft;
+      const dir = edge > cx ? 1 : -1;
+      const stem = document.createElementNS(NS, 'path');
+      stem.setAttribute('class', 'vine-stem');
+      stem.setAttribute('d', 'M' + cx + ' ' + y + ' C' + (cx + dir * 28) + ' ' + (y - 16) + ' ' + (edge - dir * 34) + ' ' + (y + 10) + ' ' + edge + ' ' + y);
+      stemLayer.appendChild(stem);
+      const stemLength = stem.getTotalLength();
+      stem.style.strokeDasharray = stemLength + ' ' + stemLength;
+      stem.style.strokeDashoffset = stemLength;
+
+      const bud = document.createElement('span');
+      bud.className = 'bud';
+      bud.style.left = cx + 'px';
+      bud.style.top = y + 'px';
+      bud.innerHTML = '<span class="bud-in">' + budMarkup + '</span>';
+      timeline.appendChild(bud);
+
+      const mid = stem.getPointAtLength(stemLength * 0.5);
+      const ahead = stem.getPointAtLength(stemLength * 0.56);
+      const angle = Math.atan2(ahead.y - mid.y, ahead.x - mid.x) * 57.3 + (dir > 0 ? -40 : 40);
+      const stemLeaf = makeLeaf(mid, angle, y, 1 + i * 0.7);
+
+      nodes.push({ y, item, stem, stemLength, bud, stemLeaf, scene: wide ? makeScene(i, item) : null, on: false });
+    });
+
+    for (let y = 90, n = 0; y < endY - 40; y += 120, n++) {
+      if (ys.some(node => Math.abs(node - y) < 36)) continue;
+      const len = lengthForY(y);
+      const point = draw.getPointAtLength(len);
+      const right = n % 2 === 0;
+      const angle = right ? -(32 + (n * 7) % 18) : 180 + (32 + (n * 7) % 18);
+      leaves.push(makeLeaf(point, angle, y, (n * 1.3) % 6));
+    }
+    endBud = null;
+    {
+      const endEl = document.createElement('span');
+      endEl.className = 'bud';
+      endEl.style.left = cx + 'px';
+      endEl.style.top = endY + 'px';
+      endEl.style.setProperty('--bs', '1.6');
+      endEl.innerHTML = '<span class="bud-in">' + budMarkup + '</span>';
+      timeline.appendChild(endEl);
+      endBud = { el: endEl, on: false };
+    }
+    current = 0;
+    update(false);
+  }
+
+  // hovering or focusing a card lights its stem and brightens its bud
+  items.forEach((item, i) => {
+    const on = () => { const n = nodes[i]; if (n) { n.stem.classList.add('is-hover'); n.bud.classList.add('is-hover'); } };
+    const off = () => { const n = nodes[i]; if (n) { n.stem.classList.remove('is-hover'); n.bud.classList.remove('is-hover'); } };
+    item.addEventListener('mouseenter', on);
+    item.addEventListener('mouseleave', off);
+    item.addEventListener('focusin', on);
+    item.addEventListener('focusout', off);
+  });
+
+  function setBloom(node, on) {
+    node.on = on;
+    node.bud.classList.toggle('is-bloom', on);
+    node.item.classList.toggle('is-bloom', on);
+    node.stem.style.strokeDashoffset = on ? 0 : node.stemLength;
+    node.stemLeaf.el.classList.toggle('is-bloom', on);
+    if (node.scene) node.scene.classList.toggle('is-bloom', on);
+  }
+
+  function update(snap) {
+    if (!total) return;
+    const growth = snap ? target : current;
+    const len = lengthForY(growth);
+    draw.style.strokeDashoffset = total - len;
+    const point = draw.getPointAtLength(len);
+    tip.setAttribute('cx', point.x);
+    tip.setAttribute('cy', point.y);
+    tip.style.opacity = growth > 1 && growth < endY - 2 ? 1 : 0;
+    nodes.forEach(node => {
+      if (!node.on && growth >= node.y) setBloom(node, true);
+      else if (node.on && growth < node.y - 20) setBloom(node, false);
+    });
+    if (endBud) {
+      const on = endBud.on ? growth >= endY - 24 : growth >= endY - 2;
+      if (on !== endBud.on) {
+        endBud.on = on;
+        endBud.el.classList.toggle('is-bloom', on);
+      }
+    }
+    leaves.forEach(leaf => {
+      const on = leaf.on ? growth >= leaf.y - 20 : growth >= leaf.y;
+      if (on !== leaf.on) { leaf.on = on; leaf.el.classList.toggle('is-bloom', on); }
+    });
+  }
+
+  function measureTarget() {
+    if (reduced) { target = endY || height; return; }
+    const rect = timeline.getBoundingClientRect();
+    target = Math.min(endY || height, Math.max(0, window.innerHeight * 0.6 - rect.top));
+  }
+
+  function tick() {
+    frame = 0;
+    current += (target - current) * 0.14;
+    if (Math.abs(target - current) < 0.5) current = target;
+    update(false);
+    if (current !== target) frame = requestAnimationFrame(tick);
+  }
+  function request() {
+    if (!timeline.offsetParent) return;
+    measureTarget();
+    if (reduced) { current = target; update(true); return; }
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('scroll', request, { passive: true });
+  new ResizeObserver(() => { layout(); request(); }).observe(timeline);
+  wideQuery.addEventListener('change', () => { layout(); request(); });
+  document.addEventListener('portfolio-tab', event => {
+    if (event.detail === 'experience') requestAnimationFrame(() => { layout(); request(); });
+  });
 })();
 </script>
 
